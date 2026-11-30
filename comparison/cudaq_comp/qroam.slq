@@ -1,77 +1,48 @@
-// QROAM from Berry, Gidney, Motta, McClean, Babbush,
-// arXiv:1902.02134, Appendices B and C.
+// Clean-ancilla QROAM, Berry et al., arXiv:1902.02134, Appendices B and C.
+// For HQIR-RS export, packed measurement outcomes must fit in a signed int[64].
+def qroam_and(const a:𝔹,const b:𝔹) mfree:𝔹{
+    prod := 0:𝔹;
+    prod := H(S(prod));
+    prod := T(CNOT(a,prod));
+    T(prod) := CNOT(b,prod);
+    prod := T(CNOT(a,prod));
+    T(prod) := CNOT(b,prod);
+    prod := H(prod);
+    S(prod) := prod;
+    return prod;
+}
 
-// Toggle target iff controls equals the lifted classical pattern.  Writing
-// the equality recursively avoids the expensive generic quantum-integer
-// comparison while implementing exactly the same predicate.
-def match_x[n:!ℕ](pattern:!ℕ,const controls:𝔹^n,target:𝔹) qfree{
-    if n=0{return X(target);}
-    bit := ((pattern div (2^(n sub 1)))%2)=1;
-    if bit{
-        if controls[n sub 1]{
-            target := match_x[n sub 1](pattern,controls[0..n sub 1],target);
-        }
-    }else{
-        if controls[n sub 1]=0{
-            target := match_x[n sub 1](pattern,controls[0..n sub 1],target);
-        }
+def unary_walk[w:!ℕ,bits:!ℕ,n:!ℕ](row:!ℕ, const enable:𝔹,
+    const address:𝔹^n, const words:!(𝔹^w)^(2^bits), target:𝔹^w){
+    if n=0{
+        entry := words[row];
+        for bit in [0..w){if entry[bit]{target[bit] := CNOT(enable,target[bit]);}}
+        return target;
     }
+    high := n sub 1;
+    child := qroam_and(enable,address[high]);
+    child := CNOT(enable,child);
+    target := unary_walk[w,bits,n sub 1](row,child,address[0..n sub 1],words,target);
+    child := CNOT(enable,child);
+    target := unary_walk[w,bits,n sub 1](row+2^high,child,address[0..n sub 1],words,target);
+    outcome := measure(H(child));
+    if outcome && enable && address[high]{phase(π);}
     return target;
 }
 
-def data_lookup[M:!ℕ](const f:!ℕ → lifted !𝔹^M)
-    [m:!ℕ,n:!ℕ](const control:𝔹^m,k:!ℕ,l:!ℕ,qs:𝔹^n) qfree{
-    for i in [0..2^m){
-        selected := 0:𝔹;
-        selected := match_x[m](i,control,selected);
-        r := f(k*i+l);
-        for j in [0..M){if r[j]{qs[j] := CNOT(selected,qs[j]);}}
-        selected := match_x[m](i,control,selected);
-        forget(selected=0:𝔹);
+def unary_lookup[w:!ℕ,n:!ℕ](const address:𝔹^n,
+    const words:!(𝔹^w)^(2^n), target:𝔹^w){
+    if n=0{
+        entry := words[0];
+        for bit in [0..w){if entry[bit]{target[bit] := X(target[bit]);}}
+        return target;
     }
-    return qs;
-}
-
-// Same QROM lookup as k calls to data_lookup, but compute each address
-// equality once and fan it out across all k words in the selected block.
-def block_lookup[M:!ℕ](const f:!ℕ → lifted !𝔹^M)
-    [m:!ℕ,k:!ℕ](const control:𝔹^m,blocks:(𝔹^M)^k) qfree{
-    for i in [0..2^m){
-        uses := 0:!ℕ;
-        for slot in [0..k){
-            word := f(k*i+slot);
-            for bit in [0..M){if word[bit]{uses += 1;}}
-        }
-        if uses=1{
-            // Fuse a one-use predicate directly into its only target.
-            for slot in [0..k){
-                word := f(k*i+slot);
-                for bit in [0..M){
-                    if word[bit]{
-                        blocks[slot][bit] :=
-                            match_x[m](i,control,blocks[slot][bit]);
-                    }
-                }
-            }
-        }else{
-            if uses>1{
-                selected := 0:𝔹;
-                selected := match_x[m](i,control,selected);
-                for slot in [0..k){
-                    word := f(k*i+slot);
-                    for bit in [0..M){
-                        if word[bit]{
-                            blocks[slot][bit] :=
-                                CNOT(selected,blocks[slot][bit]);
-                        }
-                    }
-                }
-                selected := match_x[m](i,control,selected);
-                forget(selected=0:𝔹);
-            }
-        }
-    }
-    return blocks;
+    high := n sub 1;
+    control := X(dup(address[high]));
+    target := unary_walk[w,n,n sub 1](0,control,address[0..n sub 1],words,target);
+    control := X(control);
+    forget(control=address[high]);
+    return unary_walk[w,n,n sub 1](2^high,address[high],address[0..n sub 1],words,target);
 }
 
 def ccx(const a:𝔹,const b:𝔹,target:𝔹) qfree{
@@ -79,7 +50,6 @@ def ccx(const a:𝔹,const b:𝔹,target:𝔹) qfree{
     return target;
 }
 
-// Gate-level form of the same controlled swap used by cont_swap.
 def fredkin_at[k:!ℕ,n:!ℕ](const control:𝔹,left:!ℕ,right:!ℕ,
     bit:!ℕ,qs:(𝔹^n)^k) qfree{
     assert(left!=right);
@@ -95,68 +65,73 @@ def fredkin_at[k:!ℕ,n:!ℕ](const control:𝔹,left:!ℕ,right:!ℕ,
     return qs;
 }
 
-def cont_swap[k:!ℕ,m:!ℕ,n:!ℕ]
-    (const control:𝔹^m,qs:(𝔹^n)^k) qfree{
-    for i in [1..2^m){
-        selected := 0:𝔹;
-        selected := match_x[m](i,control,selected);
-        for bit in [0..n){qs := fredkin_at[k,n](selected,0,i,bit,qs);}
-        selected := match_x[m](i,control,selected);
-        forget(selected=0:𝔹);
+def select_block[k:!ℕ,l:!ℕ,M:!ℕ](const low:𝔹^l,rows:(𝔹^M)^k) qfree{
+    for stage in [0..l){
+        bit := l sub stage sub 1;
+        half := 2^bit;
+        for slot in [0..half){
+            for col in [0..M){
+                rows := fredkin_at[k,M](low[bit],slot,slot+half,col,rows);
+            }
+        }
     }
-    return qs;
+    return rows;
 }
 
 def qroam_comp[M:!ℕ](const f:!ℕ → lifted !𝔹^M)
-    [m:!ℕ](address:𝔹^m,k:!ℕ) qfree{
-    r := vector(k,vector(M,0:𝔹));
-    ml := floor(log₂(k)) coerce !ℕ;
-    (l:𝔹^ml)~(h:𝔹^(m sub ml coerce !ℕ)) := address;
-    r := block_lookup(f)[m sub ml coerce !ℕ,k](h,r);
-    r := cont_swap[k,ml,M](l,r);
-    return (l~h,r);
-}
-
-def bitwise_dotprod[M:!ℕ](x:!uint[M],y:!uint[M]) lifted:!𝔹{
-    parity := false:!𝔹;
-    for bit in [0..M){parity ⊕= x[bit]&y[bit];}
-    return parity;
-}
-
-def negate_bit[M:!ℕ](const f:!ℕ !→ lifted !𝔹^M)
-    [k:!ℕ](measurements:!ℕ,j:!ℕ,d:!ℕ) lifted:!𝔹{
-    def perm(l:!ℕ,s:!ℕ) lifted{
-        if s=0{return l;}
-        if s=l{return 0;}
-        return s;
-    }
-    sum := 0:!𝔹;
-    h := j div k;
-    l := (j-h*k) coerce !ℕ;
-    for s in [0..k){
-        idx := h*k+perm(l,s);
-        assert(idx<d);
-        word := f(idx);
-        for bit in [0..M){
-            measured_bit := ((measurements div 2^(s*M+bit))%2)=1;
-            if word[bit]{sum ⊕= measured_bit;}
+    [m:!ℕ](address:𝔹^m,k:!ℕ,d:!ℕ){
+    assert(k>0);
+    l := floor(log₂(k)) coerce !ℕ;
+    assert(k=2^l && l<=m && d>0 && d<=2^m);
+    h := m sub l coerce !ℕ;
+    (low:𝔹^l)~(high:𝔹^h) := address;
+    words := vector(2^h,vector(k*M,false:!𝔹));
+    for block in [0..2^h){
+        for slot in [0..k){
+            index := block*k+slot;
+            if index<d{
+                entry := f(index);
+                for bit in [0..M){words[block][slot*M+bit] = entry[bit];}
+            }
         }
     }
-    return sum;
+    rows := unary_lookup[k*M,h](high,words,vector(k*M,0:𝔹));
+    blocks := vector(k,vector(M,0:𝔹));
+    for slot in [0..k){
+        for bit in [0..M){
+            i := slot*M+bit;
+            (blocks[slot][bit],rows[i]) := (rows[i],blocks[slot][bit]);
+        }
+    }
+    forget(rows=vector(k*M,0:𝔹));
+    blocks := select_block[k,l,M](low,blocks);
+    return ((low~high) coerce 𝔹^m,blocks);
 }
 
-def negate_set[M:!ℕ](const f:!ℕ !→ lifted !𝔹^M)
-    [k:!ℕ](measurements:!ℕ,d:!ℕ) lifted:!𝔹^d{
-    S := vector(d,false:!𝔹);
-    for j in [0..d){S[j] = negate_bit[M](f)[k](measurements,j,d);}
-    return S;
+def row_before_swap[l:!ℕ](slot:!ℕ,low:!ℕ) lifted{
+    row := slot;
+    for bit in [0..l){
+        half := 2^bit;
+        if row<2*half && (low div half)%2=1{
+            if row<half{row += half;}
+            else{row = row sub half;}
+        }
+    }
+    return row;
 }
 
-def binary2unary[n:!ℕ](const qs:𝔹^n) lifted{
+def binary2unary[n:!ℕ](const low:𝔹^n){
     xs := 1:uint[2^n] as 𝔹^(2^n);
-    for j in [0..n){
-        m := 2^j;
-        for k in [0..m){if qs[j]{(xs[k],xs[k+m]):=(xs[k+m],xs[k]);}}
+    for bit in [0..n){
+        half := 2^bit;
+        for slot in [0..half){
+            branch := qroam_and(low[bit],xs[slot]);
+            (xs[slot+half],branch) := (branch,xs[slot+half]);
+            forget(branch=0:𝔹);
+            upper := dup(xs[slot+half]);
+            xs[slot] := CNOT(upper,xs[slot]);
+            forget(upper=xs[slot+half]);
+        }
     }
     return xs;
 }
@@ -166,7 +141,6 @@ def measure_x_reset(q:𝔹):𝔹×!𝔹{
     return (0:𝔹,bit);
 }
 
-// Recursive form of the paper's loop, required by current loop lowering.
 def unary2binary[n:!ℕ](const qs:𝔹^n,xs:𝔹^(2^n)){
     if n=0{
         (x,) := xs coerce 𝔹^1;
@@ -184,8 +158,7 @@ def unary2binary[n:!ℕ](const qs:𝔹^n,xs:𝔹^(2^n)){
     unary2binary[n sub 1](qs[0..n sub 1],lo coerce 𝔹^(2^(n sub 1)));
 }
 
-def qroam_uncomp[M:!ℕ](const f:!ℕ !→ lifted !𝔹^M)
-    [m:!ℕ,k:!ℕ](address:𝔹^m,qs:(𝔹^M)^k,d:!ℕ){
+def measure_words[M:!ℕ,k:!ℕ](qs:(𝔹^M)^k){
     measurements := 0:!ℕ;
     for i in [0..k){
         for j in [0..M){
@@ -194,66 +167,83 @@ def qroam_uncomp[M:!ℕ](const f:!ℕ !→ lifted !𝔹^M)
         }
     }
     forget(qs=vector(k,vector(M,0:𝔹)));
-    ml := floor(log₂(k)) coerce !ℕ;
-    (l:𝔹^ml)~(h:𝔹^(m sub ml coerce !ℕ)) := address;
-    xs := binary2unary[ml](l);
-    for i in [0..k){xs[i] := H(xs[i]);}
-    // Exactly data_lookup(fixup_table[S]), inlined so the
-    // measurement-dependent table remains fixed-width in HQIR.
-    for i in [0..2^(m sub ml coerce !ℕ)){
-        uses := 0:!ℕ;
-        for j in [0..k div 2){
-            q := (k div 2)*i+j;
-            fix0 := negate_bit[M](f)[k](measurements,2*q,d);
-            fix1 := negate_bit[M](f)[k](measurements,2*q+1,d);
-            if fix0{uses += 1;}
-            if fix1{uses += 1;}
-        }
-        if uses<3{
-            // One or two targets are cheaper without a selector ancilla.
-            for j in [0..k div 2){
-                q := (k div 2)*i+j;
-                fix0 := negate_bit[M](f)[k](measurements,2*q,d);
-                fix1 := negate_bit[M](f)[k](measurements,2*q+1,d);
-                if fix0{
-                    xs[2*j] := match_x[m sub ml coerce !ℕ](i,h,xs[2*j]);
-                }
-                if fix1{
-                    xs[2*j+1] :=
-                        match_x[m sub ml coerce !ℕ](i,h,xs[2*j+1]);
+    return measurements;
+}
+
+def fixup_walk[M:!ℕ](const f:!ℕ !→ lifted !𝔹^M)
+    [l:!ℕ,n:!ℕ,k:!ℕ,r:!ℕ](row:!ℕ,const enable:𝔹,const address:𝔹^n,
+        measurements:!ℕ,d:!ℕ,target:𝔹^r){
+    if n=0{
+        for offset in [0..r){
+            address_index := row*r+offset;
+            loaded_block := address_index div k;
+            loaded_offset := address_index%k;
+            parity := false:!𝔹;
+            for slot in [0..k){
+                index := loaded_block*k+row_before_swap[l](slot,loaded_offset);
+                if index<d{
+                    word := f(index);
+                    for bit in [0..M){
+                        if word[bit]{parity ⊕= ((measurements div 2^(slot*M+bit))%2)=1;}
+                    }
                 }
             }
-        }else{
-            selected := 0:𝔹;
-            selected := match_x[m sub ml coerce !ℕ](i,h,selected);
-            for j in [0..k div 2){
-                q := (k div 2)*i+j;
-                fix0 := negate_bit[M](f)[k](measurements,2*q,d);
-                fix1 := negate_bit[M](f)[k](measurements,2*q+1,d);
-                if fix0{xs[2*j] := CNOT(selected,xs[2*j]);}
-                if fix1{xs[2*j+1] := CNOT(selected,xs[2*j+1]);}
-            }
-            selected := match_x[m sub ml coerce !ℕ](i,h,selected);
-            forget(selected=0:𝔹);
+            if parity{target[offset] := CNOT(enable,target[offset]);}
         }
+        return target;
     }
-    for i in [0..k){xs[i] := H(xs[i]);}
-    unary2binary(l,xs);
-    return l~h;
+    high := n sub 1;
+    child := qroam_and(enable,address[high]);
+    child := CNOT(enable,child);
+    target := fixup_walk[M](f)[l,n sub 1,k,r](
+        row,child,address[0..n sub 1],measurements,d,target);
+    child := CNOT(enable,child);
+    target := fixup_walk[M](f)[l,n sub 1,k,r](
+        row+2^high,child,address[0..n sub 1],measurements,d,target);
+    outcome := measure(H(child));
+    if outcome && enable && address[high]{phase(π);}
+    return target;
+}
+
+def qroam_uncomp[M:!ℕ](const f:!ℕ !→ lifted !𝔹^M)
+    [m:!ℕ,k:!ℕ](address:𝔹^m,qs:(𝔹^M)^k,d:!ℕ,repair_size:!ℕ){
+    assert(k>0 && repair_size>0);
+    load_bits := floor(log₂(k)) coerce !ℕ;
+    l := floor(log₂(repair_size)) coerce !ℕ;
+    assert(k=2^load_bits && load_bits<=m && repair_size=2^l && l<=m && d>0 && d<=2^m);
+    measurements := measure_words[M,k](qs);
+    h := m sub l coerce !ℕ;
+    (low:𝔹^l)~(high:𝔹^h) := address;
+    xs := binary2unary[l](low) coerce 𝔹^repair_size;
+    for slot in [0..repair_size){xs[slot] := H(xs[slot]);}
+    if h=0{
+        always := 1:𝔹;
+        xs := fixup_walk[M](f)[load_bits,0,k,repair_size](0,always,high coerce 𝔹^0,measurements,d,xs);
+        forget(always=1:𝔹);
+    }else{
+        top := h sub 1;
+        control := X(dup(high[top]));
+        xs := fixup_walk[M](f)[load_bits,h sub 1,k,repair_size](0,control,high[0..h sub 1],measurements,d,xs);
+        control := X(control);
+        forget(control=high[top]);
+        xs := fixup_walk[M](f)[load_bits,h sub 1,k,repair_size](2^top,high[top],high[0..h sub 1],measurements,d,xs);
+    }
+    for slot in [0..repair_size){xs[slot] := H(xs[slot]);}
+    unary2binary(low,xs coerce 𝔹^(2^l));
+    return (low~high) coerce 𝔹^m;
 }
 
 def table(p:!ℕ) lifted:!𝔹^2{
-    assert(p<8);
-    pb := p as !uint[3];
-    return (pb[0]⊕pb[2],pb[1]);
+    words := [3,0,1,0,2,3,3,1];
+    return words[p] as !uint[2] as !𝔹^2;
 }
 
 def main():𝔹^5{
     address := 0:uint[3] as 𝔹^3;
     for j in [0..3){address[j] := H(address[j]);}
-    (address,qs) := qroam_comp[2](table)[3](address,2);
+    (address,qs) := qroam_comp[2](table)[3](address,2,8);
     output := 0:uint[2] as 𝔹^2;
     for j in [0..2){output[j] := CNOT(qs[0][j],output[j]);}
-    address := qroam_uncomp[2](table)[3,2](address,qs,8);
+    address := qroam_uncomp[2](table)[3,2](address,qs,8,2);
     return address~output;
 }

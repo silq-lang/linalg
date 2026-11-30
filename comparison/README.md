@@ -16,7 +16,7 @@ The tables were generated on macOS with Python 3.12 and these exact versions:
 | HQIR | https://github.com/silq-lang/hqir | `ebf0128` |
 | qasmviz | https://github.com/silq-lang/qasmviz | `2e48f2a` |
 
-`silq`, `hqir`, and `qasmviz` must be on `PATH`. The resource counts depend on
+`silq`, `hqir`, and `qasmviz` must be on `PATH`. The CUDA-Q QROAM row also requires `hqir-rs`. The resource counts depend on
 the qasmviz version in particular: its Clifford+T synthesis changed on
 2026-11-10, which roughly halved the T counts of every synthesized row.
 
@@ -41,10 +41,12 @@ python3.12 -m venv .venv
 ```bash
 cd cudaq_comp
 python3.12 -m venv .venv
-.venv/bin/python -m pip install cudaq==0.16.0 qiskit==2.6.2 setuptools==84.2.1 numpy==2.5.4 scipy==1.18.1
+.venv/bin/python -m pip install cudaq==0.16.0 qiskit==2.6.2 setuptools==84.2.1 numpy==2.5.4 scipy==1.18.1 'openqasm3[parser]==1.0.1'
 .venv/bin/python -m pip install --no-deps --no-build-isolation -r requirements.txt
 .venv/bin/python run_benchmarks.py
 ```
+
+To refresh only the QROAM row in `cudaq_comp`, run `.venv/bin/python run_benchmarks.py --qroam-only`.
 
 Each run takes about two minutes and writes `table.md`, `table.tex`, and
 `outputs/results.json` in its folder. The CUDA-Q runner verifies output
