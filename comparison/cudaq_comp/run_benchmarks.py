@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import argparse
 import importlib
 import importlib.metadata
+import itertools
 import json
+import operator
 import math
 import os
 from pathlib import Path
@@ -30,20 +33,13 @@ BENCHMARKS = [
     ("qq_adder", "In-place register addition, 4+4 qubits"),
     ("comparator", r"Constant comparator ($x<6$), 5-bit input"),
     ("trotter", "Second-order product formula, 2 steps"),
-    ("qroam", "Paper QROAM, 8 two-bit entries, block size 2"),
+    ("qroam", "Paper QROAM, 8 non-affine two-bit entries, block size 2"),
     ("pauli_prepare", "Pauli-LCU PREPARE, 3 terms"),
     ("pauli_select", "Signed Pauli-LCU SELECT, 3 terms"),
     ("walk", "Pauli-LCU qubitization walk, power 2"),
     ("qsvt", "Degree-3 QSVT sequence"),
 ]
-DYNAMIC_SILQ = {"qroam"}
 EXACT_DYNAMIC_ROWS = {"qq_adder"}
-QROAM_DATA_MEASUREMENTS = 4
-QROAM_CLEANUP_MEASUREMENTS = 1
-QROAM_BRANCH_COUNT = 1 << (
-    QROAM_DATA_MEASUREMENTS + QROAM_CLEANUP_MEASUREMENTS
-)
-
 
 def run(
     command: list[str],
@@ -89,104 +85,11 @@ def export_silq(name: str) -> str:
     )
 
 
-def export_qroam_branches() -> list[str]:
-    """Export every static branch of the paper's adaptive QROAM.
-
-    The four X-basis data measurements and the final unary-cleanup
-    measurement are unbiased, so the 32 branches have equal probability.
-    Measurement/reset operations remain in each circuit; only their classical
-    outcomes are specialized for the feed-forward gates.
-    """
-    compiler = shutil.which("silq")
-    if compiler is None:
-        raise RuntimeError("silq executable is not on PATH")
-    source = (HERE / "qroam.slq").read_text()
-    source = source[:source.index("def main():")]
-    source += """def unary2binary_branch(const low_address:𝔹^1,
-    xs:𝔹^2,final_bit:!𝔹){
-    (lo:𝔹^1)~(hi:𝔹^1) := xs;
-    lo[0] := CNOT(hi[0],lo[0]);
-    (hi[0],ignored) := measure_x_reset(hi[0]);
-    if final_bit&&low_address[0]{lo[0] := Z(lo[0]);}
-    forget(hi=0:uint[1] as 𝔹^1);
-    forget(lo=1:uint[1] as 𝔹^1);
-}
-
-def qroam_uncomp_branch[M:!ℕ](const f:!ℕ !→ lifted !𝔹^M)
-    [m:!ℕ,k:!ℕ](address:𝔹^m,qs:(𝔹^M)^k,d:!ℕ,
-        measurements:!ℕ,final_bit:!𝔹){
-    for i in [0..k){
-        for j in [0..M){(qs[i][j],ignored) := measure_x_reset(qs[i][j]);}
-    }
-    forget(qs=vector(k,vector(M,0:𝔹)));
-    ml := floor(log₂(k)) coerce !ℕ;
-    assert(ml=1);
-    (l:𝔹^1)~(h:𝔹^(m sub 1)) := address;
-    xs := binary2unary[1](l);
-    for i in [0..k){xs[i] := H(xs[i]);}
-    for i in [0..2^(m sub 1)){
-        uses := 0:!ℕ;
-        for j in [0..k div 2){
-            q := (k div 2)*i+j;
-            fix0 := negate_bit[M](f)[k](measurements,2*q,d);
-            fix1 := negate_bit[M](f)[k](measurements,2*q+1,d);
-            if fix0{uses += 1;}
-            if fix1{uses += 1;}
-        }
-        if uses<3{
-            for j in [0..k div 2){
-                q := (k div 2)*i+j;
-                fix0 := negate_bit[M](f)[k](measurements,2*q,d);
-                fix1 := negate_bit[M](f)[k](measurements,2*q+1,d);
-                if fix0{xs[2*j] := match_x[m sub 1](i,h,xs[2*j]);}
-                if fix1{xs[2*j+1] := match_x[m sub 1](i,h,xs[2*j+1]);}
-            }
-        }else{
-            selected := 0:𝔹;
-            selected := match_x[m sub 1](i,h,selected);
-            for j in [0..k div 2){
-                q := (k div 2)*i+j;
-                fix0 := negate_bit[M](f)[k](measurements,2*q,d);
-                fix1 := negate_bit[M](f)[k](measurements,2*q+1,d);
-                if fix0{xs[2*j] := CNOT(selected,xs[2*j]);}
-                if fix1{xs[2*j+1] := CNOT(selected,xs[2*j+1]);}
-            }
-            selected := match_x[m sub 1](i,h,selected);
-            forget(selected=0:𝔹);
-        }
-    }
-    for i in [0..k){xs[i] := H(xs[i]);}
-    unary2binary_branch(l,xs,final_bit);
-    return l~h;
-}
-"""
-    for branch in range(QROAM_BRANCH_COUNT):
-        measurements, final_bit = divmod(branch, 2)
-        bit_literal = "true" if final_bit else "false"
-        source += f"""def branch_{branch}():𝔹^5{{
-    address := 0:uint[3] as 𝔹^3;
-    for j in [0..3){{address[j] := H(address[j]);}}
-    (address,qs) := qroam_comp[2](table)[3](address,2);
-    output := 0:uint[2] as 𝔹^2;
-    for j in [0..2){{output[j] := CNOT(qs[0][j],output[j]);}}
-    address := qroam_uncomp_branch[2](table)[3,2](
-        address,qs,8,{measurements},{bit_literal});
-    return address~output;
-}}
-"""
-    hqir = run([compiler, "--compile", "--stdin"], stdin=source)
-    hqir = hqir.replace("circuit_call[", "mfree_call[")
-    circuits = []
-    for branch in range(QROAM_BRANCH_COUNT):
-        circuits.append(run(
-            [
-                "hqir", "--stdin", "hqir",
-                "--main-function", f"silq_function.stdin.branch_{branch}",
-                "-O3", "--flatten", "-R3", "--qasm",
-            ],
-            stdin=hqir,
-        ))
-    return circuits
+def export_qroam() -> str:
+    """Compile the full adaptive QROAM once."""
+    return run([
+        "hqir-rs", str(HERE / "qroam.slq"), "-O3", "--flatten", "-R2", "--qasm",
+    ])
 
 
 def export_cudaq(name: str) -> str:
@@ -425,31 +328,108 @@ def dynamic_clifford_t_metrics(qasm: str) -> dict:
     return result
 
 
-def aggregate_branch_metrics(branches: list[dict]) -> dict:
-    """Summarize equiprobable adaptive branches; primary values are worst case."""
-    if not branches:
-        raise ValueError("At least one adaptive branch is required")
-    summary = {}
-    for key in ("width", "depth", "t-count", "cx-count", "t-depth", "cx-depth"):
-        values = [branch[key] for branch in branches]
-        summary[key] = {
-            "minimum": min(values),
-            "average": sum(values) / len(values),
-            "maximum": max(values),
-        }
+def qroam_metrics(qasm: str) -> dict:
+    """Cost every measurement path of one Clifford+T circuit."""
+    from openqasm3 import ast, parse
+
+    lowered = run([
+        "qasmviz", "--clifford-t", "--eps", str(EPSILON), "--opt", "3",
+        "--no-cost", "--dump",
+    ], stdin=qasm)
+    statements = parse(lowered).statements
+    register, = (item for item in statements if isinstance(item, ast.QubitDeclaration))
+    width = register.size.value
+    operations = {
+        "+": operator.add, "-": operator.sub, "/": operator.floordiv,
+        "%": operator.mod, "==": operator.eq, "^": operator.xor,
+        "&&": operator.and_, "||": operator.or_,
+    }
+
+    def branch(outcomes: tuple[int, ...]) -> tuple[int, int, int]:
+        memory = {}
+        quantum_depth = [0] * width
+        adaptive_depth = [0] * width
+        remaining = iter(outcomes)
+        t_count = measurements = resets = 0
+
+        def evaluate(expr):
+            # Keep the cycle at which a classical value is available.
+            if isinstance(expr, (ast.BooleanLiteral, ast.IntegerLiteral)):
+                return expr.value, 0
+            if isinstance(expr, ast.Identifier):
+                return memory[expr.name]
+            if isinstance(expr, ast.BinaryExpression):
+                left, left_ready = evaluate(expr.lhs)
+                right, right_ready = evaluate(expr.rhs)
+                return operations[expr.op.name](left, right), max(left_ready, right_ready)
+            raise ValueError(f"Unsupported QROAM classical expression: {expr}")
+
+        def schedule(operands, guard):
+            wires = [operand.indices[0][0].value for operand in operands]
+            gate_layer = max(quantum_depth[q] for q in wires) + 1
+            adaptive_layer = max(guard, *(adaptive_depth[q] for q in wires)) + 1
+            for q in wires:
+                quantum_depth[q] = gate_layer
+                adaptive_depth[q] = adaptive_layer
+            return adaptive_layer
+
+        def execute(block, guard=0):
+            nonlocal t_count, measurements, resets
+            for item in block:
+                if isinstance(item, ast.BranchingStatement):
+                    condition, ready = evaluate(item.condition)
+                    execute(item.if_block if condition else item.else_block, max(guard, ready))
+                elif isinstance(item, ast.ClassicalAssignment) and item.op.name == "=":
+                    value, ready = evaluate(item.rvalue)
+                    memory[item.lvalue.name] = value, max(guard, ready)
+                elif isinstance(item, ast.QuantumGate):
+                    if item.modifiers or item.name.name not in {"cx", "h", "s", "sdg", "t", "tdg"}:
+                        raise ValueError(f"Gate outside the QROAM cost basis: {item}")
+                    schedule(item.qubits, guard)
+                    t_count += item.name.name in {"t", "tdg"}
+                elif isinstance(item, ast.QuantumMeasurementStatement):
+                    ready = schedule([item.measure.qubit], guard)
+                    memory[item.target.name] = next(remaining), ready
+                    measurements += 1
+                elif isinstance(item, ast.QuantumReset):
+                    schedule([item.qubits], guard)
+                    resets += 1
+                elif isinstance(item, (ast.Include, ast.QubitDeclaration, ast.ClassicalDeclaration)):
+                    continue
+                elif isinstance(item, ast.QuantumPhase) and not item.qubits and not item.modifiers:
+                    continue
+                else:
+                    raise ValueError(f"Unsupported QROAM statement: {item}")
+
+        execute(statements)
+        if measurements != len(outcomes) or resets != measurements:
+            raise ValueError("QROAM branch did not use the expected measurements and resets")
+        return max(quantum_depth), max(adaptive_depth), t_count
+
+    # Two selector erasures per lookup, four word measurements and one
+    # unary erasure. Keep this check tied to the published benchmark.
+    outcomes = itertools.product((0, 1), repeat=9)
+    costs = [branch(bits) for bits in outcomes]
+    depth, adaptive_depth, t_count = map(max, zip(*costs))
     return {
-        "dynamic_circuit": True,
-        "branch_count": len(branches),
-        "branch_probability": 1.0 / len(branches),
-        "aggregation": "minimum, equiprobable average, and worst case",
-        "width": summary["width"]["maximum"],
-        "depth": summary["depth"]["maximum"],
-        "t-count": summary["t-count"]["maximum"],
-        "cx-count": summary["cx-count"]["maximum"],
-        "t-depth": summary["t-depth"]["maximum"],
-        "cx-depth": summary["cx-depth"]["maximum"],
-        "branch_summary": summary,
-        "branches": branches,
+        "width": width, "depth": depth, "t-count": t_count,
+        "depth_with_measurement_dependencies": adaptive_depth,
+        "compiler": "hqir-rs", "dynamic_circuit": True, "branch_count": len(costs),
+    }
+
+
+def benchmark_qroam(description: str, qasm_dir: Path) -> dict:
+    print("[qroam] HQIR-RS and CUDA-Q", flush=True)
+    validate_dynamic_silq("qroam")
+    silq_result = qroam_metrics(export_qroam())
+    cudaq_qasm = export_cudaq("qroam")
+    cudaq_path = qasm_dir / "qroam_cudaq.qasm"
+    cudaq_path.write_text(cudaq_qasm)
+    return {
+        "id": "qroam", "description": description, "silq": silq_result,
+        "cudaq": metrics(cudaq_qasm),
+        "comparison_scope": "end-to-end coherent lookup into a zero output",
+        "cleanup": {"silq": "measurement and feed-forward", "cudaq": "coherent reversal"},
     }
 
 
@@ -477,8 +457,8 @@ def write_tables(results: list[dict]) -> None:
         "- T includes T and T-dagger gates.",
         "- The QQ-adder row retains Silq's mid-circuit measurement/feed-forward and is costed in exact Clifford+T without unitary-only optimization; CUDA-Q uncomputes its carry coherently.",
         "- PREPARE, SELECT, Walk, and QSVT use the same Pauli LCU with alpha=1.",
-        "- Silq QROAM reports the worst-case complete adaptive branch; min/average/max branch metrics are stored in `outputs/results.json`.",
-        "- CUDA-Q reports its complete coherent built-in QROM; Silq uses the paper's measurement-based uncomputation.",
+        "- Silq QROAM uses HQIR-RS. The reported depth counts quantum layers across all measurement outcomes. Depth including measurement dependencies is recorded in `outputs/results.json`.",
+        "- Both QROAM circuits prepare the same address and output state and clear their workspace. Silq uses measurement and feed-forward; CUDA-Q uses the coherent `select_swap` library circuit.",
         "- State equivalence is recorded in `outputs/state_verification.json`.",
         "",
     ])
@@ -536,53 +516,39 @@ def write_tables(results: list[dict]) -> None:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--qroam-only", action="store_true", help="Refresh the QROAM row.")
+    args = parser.parse_args()
+    if args.qroam_only:
+        from verify_states import verify_qroam
+
+        with tempfile.TemporaryDirectory(prefix="cudaq_comp_qroam_") as scratch:
+            qasm_dir = Path(scratch)
+            row = benchmark_qroam(dict(BENCHMARKS)["qroam"], qasm_dir)
+            report = verify_qroam(qasm_dir / "qroam_cudaq.qasm")
+        if not report["passed"]:
+            raise RuntimeError(f"QROAM output states differ: {report}")
+        for filename, key, replacement in (
+            ("results.json", "benchmarks", row),
+            ("state_verification.json", None, report),
+        ):
+            path = OUTPUT / filename
+            payload = json.loads(path.read_text())
+            rows = payload[key] if key else payload
+            index = next(i for i, entry in enumerate(rows) if entry["id"] == "qroam")
+            rows[index] = replacement
+            path.write_text(json.dumps(payload, indent=2))
+            if key:
+                write_tables(rows)
+        return
+
     OUTPUT.mkdir(exist_ok=True)
     temporary_qasm = tempfile.TemporaryDirectory(prefix="cudaq_comp_qasm_")
     qasm_dir = Path(temporary_qasm.name)
     results = []
     for name, description in BENCHMARKS:
-        if name in DYNAMIC_SILQ:
-            print(f"[{name}] Silq dynamic validation", flush=True)
-            dynamic_validation = validate_dynamic_silq(name)
-            print(f"[{name}] Silq 32-branch resource analysis", flush=True)
-            branch_qasm = export_qroam_branches()
-            if len(branch_qasm) != QROAM_BRANCH_COUNT:
-                raise RuntimeError(
-                    f"Expected {QROAM_BRANCH_COUNT} QROAM branches, "
-                    f"got {len(branch_qasm)}"
-                )
-            branch_results = []
-            for branch, qasm in enumerate(branch_qasm):
-                branch_result = metrics(qasm)
-                ops = branch_result.get("gates", {}).get("ops", {})
-                expected_ops = {
-                    "measure": QROAM_DATA_MEASUREMENTS
-                    + QROAM_CLEANUP_MEASUREMENTS,
-                    "reset": QROAM_DATA_MEASUREMENTS
-                    + QROAM_CLEANUP_MEASUREMENTS,
-                }
-                if ops != expected_ops:
-                    raise RuntimeError(
-                        f"QROAM branch {branch} lost dynamic operations: "
-                        f"expected {expected_ops}, got {ops}"
-                    )
-                branch_result["branch"] = branch
-                branch_result["data_measurements"] = branch // 2
-                branch_result["unary_measurement"] = branch % 2
-                branch_results.append(branch_result)
-            silq_result = aggregate_branch_metrics(branch_results)
-            silq_result["scope"] = "complete paper QROAM, branch-aware"
-            silq_result["full_dynamic_validation"] = dynamic_validation
-            print(f"[{name}] CUDA-Q coherent reference", flush=True)
-            cudaq_qasm = export_cudaq(name)
-            (qasm_dir / f"{name}_cudaq.qasm").write_text(cudaq_qasm)
-            results.append({
-                "id": name,
-                "description": description,
-                "silq": silq_result,
-                "cudaq": metrics(cudaq_qasm),
-                "directly_comparable": False,
-            })
+        if name == "qroam":
+            results.append(benchmark_qroam(description, qasm_dir))
             continue
         print(f"[{name}] Silq", flush=True)
         silq_qasm = export_silq(name)

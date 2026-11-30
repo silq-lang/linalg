@@ -37,28 +37,26 @@
   {
     "id": "qroam",
     "passed": true,
-    "max_amplitude_error": 1.6653345369377348e-16,
-    "wire_permutation": [
+    "max_amplitude_error": 1.1102230246251565e-16,
+    "silq_logical_wires": [
       0,
       1,
       2,
       3,
       4
     ],
-    "silq_active_qubits": [
-      0,
-      1,
-      2,
-      3,
-      4
-    ],
-    "cudaq_active_qubits": [
+    "cudaq_logical_wires": [
       0,
       1,
       2,
       9,
       10
-    ]
+    ],
+    "max_amplitude_error_to_lookup": {
+      "silq": 5.783699127993786e-17,
+      "cudaq": 1.1102230246251565e-16
+    },
+    "contract": "Coherent lookup into a zero output, with a preserved address and no residual workspace"
   },
   {
     "id": "qft",

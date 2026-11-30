@@ -5,7 +5,7 @@ from cudaq_algorithms.primitives import QROM
 
 
 _LOOKUP = QROM(
-    [0, 1, 2, 3, 1, 0, 3, 2],
+    [3, 0, 1, 0, 2, 3, 3, 1],
     address_bits=3,
     output_bits=2,
     variant="select_swap",

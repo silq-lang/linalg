@@ -122,17 +122,53 @@ def compare_states(name, silq_full, cudaq_full):
     }
 
 
+def verify_qroam(cudaq_path: Path) -> dict:
+    """Check each amplitude on the documented address and output wires."""
+    words = (3, 0, 1, 0, 2, 3, 3, 1)
+    amplitude = len(words) ** -0.5
+    silq_state = simulate_dynamic_silq(HERE / "qroam.slq")
+    cudaq_state = simulate(cudaq_path)
+    cudaq_width = len(next(iter(cudaq_state)))
+    silq_wires = (0, 1, 2, 3, 4)
+    # CUDA-Q allocates address, workspace, then the two output wires.
+    cudaq_wires = (0, 1, 2, cudaq_width - 2, cudaq_width - 1)
+
+    def check(state, width, logical_wires):
+        expected = {}
+        for address, word in enumerate(words):
+            bits = ["0"] * width
+            value = address | (word << 3)
+            for bit, wire in enumerate(logical_wires):
+                bits[wire] = str((value >> bit) & 1)
+            expected["".join(bits)] = amplitude
+        return error(expected, state, tuple(range(width)))
+
+    silq_error = check(silq_state, 5, silq_wires)
+    cudaq_error = check(cudaq_state, cudaq_width, cudaq_wires)
+    return {
+        "id": "qroam",
+        "passed": max(silq_error, cudaq_error) <= TOLERANCE,
+        "max_amplitude_error": max(silq_error, cudaq_error),
+        "silq_logical_wires": silq_wires,
+        "cudaq_logical_wires": cudaq_wires,
+        "max_amplitude_error_to_lookup": {"silq": silq_error, "cudaq": cudaq_error},
+        "contract": "Coherent lookup into a zero output, with a preserved address and no residual workspace",
+    }
+
+
 def main() -> None:
     reports = []
     failed = False
-    for name in ("qq_adder", "qroam"):
-        report = compare_states(
-            name,
-            simulate_dynamic_silq(HERE / f"{name}.slq"),
-            simulate(QASM / f"{name}_cudaq.qasm"),
-        )
-        reports.append(report)
-        failed |= not report["passed"]
+    adder = compare_states(
+        "qq_adder",
+        simulate_dynamic_silq(HERE / "qq_adder.slq"),
+        simulate(QASM / "qq_adder_cudaq.qasm"),
+    )
+    reports.append(adder)
+    failed |= not adder["passed"]
+    qroam = verify_qroam(QASM / "qroam_cudaq.qasm")
+    reports.append(qroam)
+    failed |= not qroam["passed"]
     for name in NAMES:
         silq_full = simulate(QASM / f"{name}_silq.qasm")
         cudaq_full = simulate(QASM / f"{name}_cudaq.qasm")
