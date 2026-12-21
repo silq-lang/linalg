@@ -438,10 +438,14 @@ def compile_tables(*, publishing):
     with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
         work = Path(tmp)
         (work / source.name).write_bytes(source.read_bytes())
-        command = ["tectonic", "--untrusted"]
-        if publishing:
-            command.append("--only-cached")
-        subprocess.run([*command, source.name], cwd=work, check=True)
+        command = [
+            "pdflatex", "-no-shell-escape", "-interaction=nonstopmode",
+            "-halt-on-error", "-file-line-error", source.name,
+        ]
+        subprocess.run(command, cwd=work, check=True)
+        log = source.with_suffix(".log").name
+        if "Rerun to get cross-references right" in (work / log).read_text(errors="replace"):
+            subprocess.run(command, cwd=work, check=True)
         pdf = work / "paper_tables.pdf"
         if publishing or shutil.which("pdftotext"):
             content = subprocess.check_output(["pdftotext", str(pdf), "-"], text=True)
@@ -449,6 +453,12 @@ def compile_tables(*, publishing):
                 raise ValueError("Expected both comparison tables on one page")
         pdf.replace(ROOT / pdf.name)
     print(f"Compiled {ROOT / pdf.name}")
+
+
+def publish_tables(publisher):
+    """Compile the local TeX before sending the PDF to the configured publisher."""
+    compile_tables(publishing=True)
+    subprocess.run(["node", str(publisher)], cwd=ROOT, check=True)
 
 
 def record_repeats(*runs):
@@ -500,8 +510,8 @@ def main():
     parser.add_argument("--no-publish", action="store_true", help="Compile the PDF locally without uploading it")
     parser.add_argument("--jobs", type=int, default=1, help="Concurrent cases per pass (default 1)")
     args = parser.parse_args()
-    if not shutil.which("tectonic"):
-        parser.error("Install Tectonic and put tectonic on PATH to compile paper_tables.pdf.")
+    if not shutil.which("pdflatex"):
+        parser.error("Install pdfLaTeX and put pdflatex on PATH to compile paper_tables.pdf.")
     if args.jobs < 1:
         parser.error("--jobs must be positive")
     if not (args.combine or args.render_only):
@@ -523,9 +533,10 @@ def main():
     share_tables(data)
     config = ROOT / ".publish-benchmarks"
     publishing = config.is_file() and not args.render_only and not args.no_publish
-    compile_tables(publishing=publishing)
     if publishing:
-        subprocess.run(["node", config.read_text().strip()], cwd=ROOT, check=True)
+        publish_tables(config.read_text().strip())
+    else:
+        compile_tables(publishing=False)
 
 
 if __name__ == "__main__":
