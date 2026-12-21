@@ -1,16 +1,16 @@
-"""Build, validate and typeset the large-instance resource comparison."""
+"""Run the benchmarks, check their outputs and regenerate paper_tables.tex."""
 import argparse
-from fractions import Fraction
-from html import escape
-from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
 import json
 import math
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+from fractions import Fraction
+from html import escape
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 CACHE = ROOT / ".wide_cache"
@@ -198,6 +198,10 @@ DISPLAY = {
 }
 
 
+def format_cost(value):
+    return format(int(value) if value == int(value) else value, ",")
+
+
 def cells(data, name, key):
     """Emphasize only strict improvements that persisted across measured passes."""
     row = data["benchmarks"][name]
@@ -280,7 +284,7 @@ Algorithm & Problem size & \metrics & \metrics \\
                 label += r"\varmark"
             values = []
             for x, highlight, underline in cells(data, name, key):
-                s = format(x, ",") if x != int(x) else format(int(x), ",")
+                s = format_cost(x)
                 value = s.replace(",",r"\,")
                 if highlight:
                     value = r"\best{" + value + "}"
@@ -324,7 +328,7 @@ def share_tables(data):
                 label += " *"
             rendered = []
             for x, highlight, underline in cells(data, name, key):
-                value = format(x, ",") if x != int(x) else format(int(x), ",")
+                value = format_cost(x)
                 if highlight:
                     value = f"<strong>{value}</strong>"
                 if underline:
@@ -401,7 +405,7 @@ def report(data):
                  f"Expected T-depth is {prep['silq'][3]:g} for Silq, {prep['qrisp'][3]:g} for Qrisp "
                  f"and {prep['cudaq'][3]:g} for CUDA-Q. This row measures compilation of a shared circuit. "
                  "For four to six controls the Qrisp implementation groups controls on scratch qubits. "
-                 "See the [Qrisp alternatives](README.md#qrisp-prepare) for the depth versus T-count trade-off.")
+                 "See the [controlled rotation implementations](matched_prepare.py).")
     lines.extend(["", "The baseline used earlier tool revisions and smaller problems. These changes combine "
                   "input size, circuit construction and compiler effects. They do not isolate compiler regressions.",
                   "", "For HHL, Silq and Qrisp repeat the evolution inside each controlled power and apply all 32 controlled reciprocal rotations. "
@@ -409,7 +413,7 @@ def report(data):
 
     lines.extend(["", "## Individual results", "",
                   "Values are width / depth / T-count / expected T-depth. † marks task-level comparisons. "
-                  "Read the [comparison conditions](README.md) for normalization, input definitions and checks.", "",
+                  "See the [recorded output checks](results.json) and [implementation audit](audit.md).", "",
                   "| Algorithm | Silq | Qrisp | CUDA-Q | Silq vs. Qrisp | Silq vs. CUDA-Q |", "|---|---:|---:|---:|---|---|"])
     for n, r in rows.items():
         values = []
@@ -481,7 +485,10 @@ def run_case(name):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog="Put silq, hqir and qasmviz on PATH. For local testing, run python run_comparison.py --no-publish.",
+    )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--repeat", action="store_true", help="Run twice and mark changes in Silq costs")
     mode.add_argument("--combine", action="store_true", help="Combine checked cases from .wide_cache")

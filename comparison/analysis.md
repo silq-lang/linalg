@@ -19,7 +19,7 @@ The common subset contains only cases available in all three systems with no dag
 - **Fourier transform.** Going from 10 to 14 qubits raises Silq's expected T-depth from 2073 to 4592. Qrisp goes from 1127 to 1625. At 14 qubits Silq uses 21% fewer T gates but has 2.83 times the T-depth.
 - **Spin chain.** At two sites Silq and Qrisp had T-depths of 188 and 194. At 12 sites they are 450 and 578. All three implementations now schedule even and odd ZZ bonds in separate groups. The order of noncommuting groups and the two symmetric steps stay fixed.
 - **Addition.** Silq's width goes from 8 to 32. CUDA-Q's from 9 to 25. Silq's 12-bit circuit needs 36 T gates against 44 and 132.
-- **LCU PREPARE.** Silq and Qrisp reproduce the CUDA-Q PauliLCU tree for 128 terms. All three use the same 127 rotations, including their angles and control patterns. Expected T-depth is 15732 for Silq, 15741 for Qrisp and 15460 for CUDA-Q. This row measures compilation of a shared circuit. For four to six controls the Qrisp implementation groups controls on scratch qubits. See the [Qrisp alternatives](README.md#qrisp-prepare) for the depth versus T-count trade-off.
+- **LCU PREPARE.** Silq and Qrisp reproduce the CUDA-Q PauliLCU tree for 128 terms. All three use the same 127 rotations, including their angles and control patterns. Expected T-depth is 15732 for Silq, 15741 for Qrisp and 15460 for CUDA-Q. This row measures compilation of a shared circuit. For four to six controls the Qrisp implementation groups controls on scratch qubits. See the [controlled rotation implementations](matched_prepare.py).
 
 The baseline used earlier tool revisions and smaller problems. These changes combine input size, circuit construction and compiler effects. They do not isolate compiler regressions.
 
@@ -27,7 +27,7 @@ For HHL, Silq and Qrisp repeat the evolution inside each controlled power and ap
 
 ## Individual results
 
-Values are width / depth / T-count / expected T-depth. † marks task-level comparisons. Read the [comparison conditions](README.md) for normalization, input definitions and checks.
+Values are width / depth / T-count / expected T-depth. † marks task-level comparisons. See the [recorded output checks](results.json) and [implementation audit](audit.md).
 
 | Algorithm | Silq | Qrisp | CUDA-Q | Silq vs. Qrisp | Silq vs. CUDA-Q |
 |---|---:|---:|---:|---|---|

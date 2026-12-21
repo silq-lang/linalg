@@ -3,8 +3,8 @@
 The [tables](paper_tables.tex) report **31 Silq–Qrisp pairs and 25 Silq–CUDA-Q pairs**.
 Of the 25 three-way cases, **17** use the same logical construction on all
 three systems. A dagger marks the other comparisons wherever the procedure,
-success probability or output recovery differs. The [README](README.md)
-lists the exceptions. The [analysis](analysis.md) separates the results.
+success probability or output recovery differs. The [analysis](analysis.md) lists
+these comparisons separately.
 
 ## 21 December 2026 rerun
 
@@ -77,7 +77,7 @@ do not establish that any implementation is globally optimal.
 | Givens sweep and Slater determinant | Matched the adjacent-rotation decomposition in Qrisp. For Slater, a determinant-preserving change of the occupied basis reduced both partners from 35 to 25 Givens rotations. The three T-counts are 3,106. The classical target uses the original matrix. |
 | Pauli evolution | Tested both Qrisp commuting-group modes. The default gave depth 510 versus 528 with the other grouping at the same T-count. Kept CUDA-Q's Trotter kernel. |
 | First-order TFIM and second-order formula | Submitted disjoint even and odd ZZ bonds together to Silq and CUDA-Q. Qrisp already grouped commuting bonds. Kept the original order of the noncommuting layers. CUDA-Q's second-order T-depth fell from 2,882 to 578. |
-| LCU PREPARE and SELECT | Kept the [validated 127-rotation PREPARE](README.md#qrisp-prepare). SELECT uses the same eight signed branches. Qrisp's tree switch used 426 T gates versus 15,575 for sequential selection. CUDA-Q runs PauliLCU primitives. |
+| LCU PREPARE and SELECT | Kept the [validated 127-rotation PREPARE](matched_prepare.py). SELECT uses the same eight signed branches. Qrisp's tree switch used 426 T gates versus 15,575 for sequential selection. CUDA-Q runs PauliLCU primitives. |
 | Tridiagonal, TFIM and Heisenberg block encodings | Replaced Qrisp's generic index preparation with the binary controlled-Ry tree, keeping signed SELECT and inverse preparation. The earlier circuits agreed after projection but differed on other ancilla branches. |
 | TFIM Chebyshev degree 2 | Aligned the reflection order by using two forward walk steps in Silq. The former order gave the same zero-ancilla block but a different full output. Qrisp uses measured cleanup. |
 | Qubitization and both QSVT cases | Matched the index preparation and walk directions. Used Qrisp's Balauca decomposition for the shared phase sequence. Three forward walks with zero phases give exact T₃ in the second case. The earlier Qrisp polynomial had a 0.99 scale. |
@@ -134,7 +134,7 @@ rows should be interpreted cautiously.
 ## Earlier verification and limitations
 
 - [Saved results](results.json) include metrics, output checks, task flags
-  and tool revisions. [Run instructions](README.md#how-to-rerun) regenerate the tables.
+  and tool revisions. Run `python run_comparison.py --no-publish` to regenerate the tables locally.
 - Across ten block or transform cases, the largest full-state amplitude error
   for the partners checked this way was below 7.2 × 10⁻¹¹, up to global phase
   and wire order. CUDA-Q's QSP and pseudoinverse compare recovered states.

@@ -1,6 +1,6 @@
 # Earlier small-circuit comparison
 
-This snapshot predates the expanded benchmarks. Use the [current runner and tables](../README.md) for the larger circuits.
+This snapshot predates the expanded benchmarks. Use the [current runner](../run_comparison.py) and [tables](../paper_tables.tex) for the larger circuits.
 
 See the original [analysis](analysis.md) and [measurements](results.json).
 
@@ -43,16 +43,15 @@ Qiskit 2.5.0, CUDA-Q 0.16.0 on qpp-cpu, and the following revisions.
   counting T and T-dagger layers. It equals T-depth for static circuits and
   for adaptive circuits with the same T-depth on every branch. The QROAM
   scheduler checks every measurement string. For the Fourier loader, qasmviz
-  returned bounds 952 to 954. [Density-matrix propagation](../expected_t_depth.py)
+  returned bounds 952 to 954. Density-matrix propagation
   on the same synthesized circuit merges equal clock vectors when the previous
   measurement is dead. The probabilities 1/4, 1/2, 1/4 give a mean of 953.
 - Checks use amplitudes up to a global phase and wire conventions, dropping
   clean workspace or projecting the documented good subspace as appropriate.
   They test the specified input, before approximate gate synthesis. They do
   not prove equality of arbitrary unitaries or all adaptive trajectories.
-  See [Qrisp suite checks](../QRISP_comp/outputs/state_verification.json),
-  [CUDA-Q suite checks](../cudaq_comp/outputs/state_verification.json) and
-  [additional checks](../extensions.json).
+  See [Qrisp suite checks](../QRISP_comp/outputs/state_verification.json) and
+  [CUDA-Q suite checks](../cudaq_comp/outputs/state_verification.json).
 
 ## Coverage and library use
 
