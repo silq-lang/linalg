@@ -2,6 +2,7 @@
 import argparse
 import json
 import math
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -431,20 +432,23 @@ def report(data):
     (ROOT/"analysis.md").write_text("\n".join(lines) + "\n")
 
 
-def publish_tables(publisher):
+def compile_tables(*, publishing):
     """Build in isolation so a failed compilation cannot publish an old file."""
     source = ROOT / "paper_tables.tex"
     with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
         work = Path(tmp)
         (work / source.name).write_bytes(source.read_bytes())
-        subprocess.run(["tectonic", "--untrusted", "--only-cached", source.name],
-                       cwd=work, check=True)
+        command = ["tectonic", "--untrusted"]
+        if publishing:
+            command.append("--only-cached")
+        subprocess.run([*command, source.name], cwd=work, check=True)
         pdf = work / "paper_tables.pdf"
-        content = subprocess.check_output(["pdftotext", str(pdf), "-"], text=True)
-        if content.count("\f") != 1 or not all(s in content for s in ("Silq", "Qrisp", "CUDA-Q")):
-            raise ValueError("Expected both comparison tables on one page")
+        if publishing or shutil.which("pdftotext"):
+            content = subprocess.check_output(["pdftotext", str(pdf), "-"], text=True)
+            if content.count("\f") != 1 or not all(s in content for s in ("Silq", "Qrisp", "CUDA-Q")):
+                raise ValueError("Expected both comparison tables on one page")
         pdf.replace(ROOT / pdf.name)
-    subprocess.run(["node", str(publisher)], cwd=ROOT, check=True)
+    print(f"Compiled {ROOT / pdf.name}")
 
 
 def record_repeats(*runs):
@@ -493,9 +497,11 @@ def main():
     mode.add_argument("--repeat", action="store_true", help="Run twice and mark changes in Silq costs")
     mode.add_argument("--combine", action="store_true", help="Combine checked cases from .wide_cache")
     mode.add_argument("--render-only", action="store_true", help="Use saved results without running compilers")
-    parser.add_argument("--no-publish", action="store_true", help="Skip the local PDF publisher")
+    parser.add_argument("--no-publish", action="store_true", help="Compile the PDF locally without uploading it")
     parser.add_argument("--jobs", type=int, default=1, help="Concurrent cases per pass (default 1)")
     args = parser.parse_args()
+    if not shutil.which("tectonic"):
+        parser.error("Install Tectonic and put tectonic on PATH to compile paper_tables.pdf.")
     if args.jobs < 1:
         parser.error("--jobs must be positive")
     if not (args.combine or args.render_only):
@@ -516,8 +522,10 @@ def main():
     report(data)
     share_tables(data)
     config = ROOT / ".publish-benchmarks"
-    if config.is_file() and not args.render_only and not args.no_publish:
-        publish_tables(Path(config.read_text().strip()))
+    publishing = config.is_file() and not args.render_only and not args.no_publish
+    compile_tables(publishing=publishing)
+    if publishing:
+        subprocess.run(["node", config.read_text().strip()], cwd=ROOT, check=True)
 
 
 if __name__ == "__main__":
