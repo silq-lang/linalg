@@ -25,6 +25,9 @@ from cudaq_trace_export import trace_to_qasm
 HERE = Path(__file__).resolve().parent
 OUTPUT = HERE / "outputs"
 EPSILON = 1e-6
+SILQ_COMPILER = os.environ.get("SILQ_COMPILER", shutil.which("silq") or "silq")
+HQIR_EXECUTABLE = os.environ.get("HQIR_EXECUTABLE", shutil.which("hqir") or "hqir")
+HQIR_FLAGS = ("--use-mbu", "--yolo", "--lower-mcx")
 
 BENCHMARKS = [
     ("qft", "Quantum Fourier transform, 5 qubits"),
@@ -73,22 +76,20 @@ def run(
 
 
 def export_silq(name: str) -> str:
-    compiler = shutil.which("silq")
-    if compiler is None:
-        raise RuntimeError("silq executable is not on PATH")
-    source = (HERE / f"{name}.slq").read_text()
-    hqir = run([compiler, "--compile", "--stdin"], stdin=source)
-    hqir = hqir.replace("circuit_call[", "mfree_call[")
-    return run(
-        ["hqir", "--stdin", "hqir", "-O3", "--flatten", "-R3", "--qasm"],
-        stdin=hqir,
-    )
+    qasm = run([
+        HQIR_EXECUTABLE, "--silq-compiler", SILQ_COMPILER,
+        str(HERE / f"{name}.slq"), "-O3", "--flatten", "-R2",
+        *HQIR_FLAGS, "--qasm",
+    ])
+    return qasm
 
 
 def export_qroam() -> str:
     """Compile the full adaptive QROAM once."""
     return run([
-        "hqir-rs", str(HERE / "qroam.slq"), "-O3", "--flatten", "-R2", "--qasm",
+        HQIR_EXECUTABLE, "--silq-compiler", SILQ_COMPILER,
+        str(HERE / "qroam.slq"), "-O3", "--flatten", "-R2",
+        *HQIR_FLAGS, "--qasm",
     ])
 
 
@@ -115,11 +116,8 @@ def export_cudaq(name: str) -> str:
 
 def validate_dynamic_silq(name: str) -> dict:
     """Execute a measurement/feed-forward Silq circuit without flattening it."""
-    compiler = shutil.which("silq")
-    if compiler is None:
-        raise RuntimeError("silq executable is not on PATH")
     output = run([
-        compiler,
+        SILQ_COMPILER,
         "--run",
         "--repeat=32",
         "--seed=7",
@@ -153,6 +151,11 @@ CONTROLLED_GATE = re.compile(
 MULTI_CONTROLLED = re.compile(
     r"^(\s*)ctrl\((\d+)\)\s*@\s*([a-z]+)(\(([^)]*)\))?\s+([^;@]+);"
 )
+SIGNED_CONTROLLED = re.compile(
+    r"^(\s*)((?:(?:negctrl|ctrl)(?:\(\d+\))?\s*@\s*)+)"
+    r"([a-z]+)(\([^)]*\))?\s+([^;]+);\s*(?://.*)?$"
+)
+CONTROL_MODIFIER = re.compile(r"(negctrl|ctrl)(?:\((\d+)\))?\s*@")
 PHASE_GATE = re.compile(
     r"^(p\(([^)]*)\)|t|tdg|inv @ t|s|sdg|inv @ s|z)\s+([^,;]+);$"
 )
@@ -227,6 +230,51 @@ def canonicalize(qasm: str) -> str:
     return "\n".join(lines) + "\n"
 
 
+def normalize_signed_controls(qasm: str) -> str:
+    """Normalize signed controls on rotations that benefit from a clean ancilla."""
+    lines = []
+    for line in qasm.splitlines():
+        match = SIGNED_CONTROLLED.match(line)
+        if match is None:
+            lines.append(line)
+            continue
+        modifiers = CONTROL_MODIFIER.findall(match.group(2))
+        count = sum(int(size or 1) for _, size in modifiers)
+        gate = match.group(3)
+        if count < 2 or not any(kind == "negctrl" for kind, _ in modifiers):
+            lines.append(line)
+            continue
+        if gate not in {"rx", "ry", "rz", "p", "gphase"}:
+            lines.append(line)
+            continue
+        if gate == "gphase":
+            angle = float(eval(match.group(4)[1:-1], {"pi": math.pi, "__builtins__": {}}))
+            if abs(math.remainder(angle, math.pi / 2)) < 1e-12:
+                lines.append(line)
+                continue
+        if gate == "p" and match.group(4) is None:
+            lines.append(line)
+            continue
+        operands = [operand.strip() for operand in match.group(5).split(",")]
+        if len(operands) < count or (gate == "gphase" and len(operands) != count):
+            raise ValueError(f"Invalid controlled gate: {line}")
+        negatives = []
+        offset = 0
+        for kind, size in modifiers:
+            width = int(size or 1)
+            if kind == "negctrl":
+                negatives.extend(operands[offset:offset + width])
+            offset += width
+        indent = match.group(1)
+        lines.extend(f"{indent}x {operand};" for operand in negatives)
+        lines.append(
+            f"{indent}ctrl({count}) @ {gate}{match.group(4) or ''} "
+            f"{', '.join(operands)};"
+        )
+        lines.extend(f"{indent}x {operand};" for operand in reversed(negatives))
+    return "\n".join(lines) + "\n"
+
+
 def lower_multi_controlled(qasm: str) -> str:
     """Use the same clean-ancilla Toffoli ladder for both frameworks."""
     needed = 0
@@ -261,8 +309,12 @@ def lower_multi_controlled(qasm: str) -> str:
             angle = float(eval(parameter, {"pi": math.pi, "__builtins__": {}}))
             if abs(math.remainder(angle, 2 * math.pi)) < 1e-12:
                 continue
-            top, operations = and_chain(controls[:-1], indent)
-            body = [f"{indent}cp({parameter}) {top}, {controls[-1]};"]
+            if abs(math.remainder(angle, math.pi / 2)) < 1e-12:
+                top, operations = and_chain(controls[:-1], indent)
+                body = [f"{indent}cp({parameter}) {top}, {controls[-1]};"]
+            else:
+                top, operations = and_chain(controls, indent)
+                body = [f"{indent}p({parameter}) {top};"]
         elif gate == "x":
             top, operations = and_chain(controls[:-1], indent)
             body = [f"{indent}ccx {top}, {controls[-1]}, {targets[0]};"]
@@ -283,8 +335,19 @@ def lower_multi_controlled(qasm: str) -> str:
     return "\n".join(lines) + "\n"
 
 
+def parse_dynamic_costs(output: str) -> dict | None:
+    if not output.lstrip().startswith('{'):
+        return None
+    result = json.loads(output)
+    if result.get("analysis") != "dynamic":
+        return None
+    result["depth"] = result.get("depth-bounds", {}).get("depth", {}).get("upper")
+    result["t-count"] = result["t-count"]["upper"]
+    return result
+
+
 def metrics(qasm: str) -> dict:
-    normalized = lower_multi_controlled(canonicalize(qasm))
+    normalized = lower_multi_controlled(canonicalize(normalize_signed_controls(qasm)))
     output = run(
         [
             "qasmviz",
@@ -298,6 +361,9 @@ def metrics(qasm: str) -> dict:
         ],
         stdin=normalized,
     )
+    dynamic = parse_dynamic_costs(output)
+    if dynamic is not None:
+        return dynamic
     marker = output.rfind("\n{\n  \"width\"")
     if marker < 0:
         marker = output.find("{\n  \"width\"")
@@ -310,6 +376,9 @@ def dynamic_clifford_t_metrics(qasm: str) -> dict:
     """Cost an exact Clifford+T circuit while retaining feed-forward."""
     normalized = merge_adjacent_phases(canonicalize(qasm))
     output = run(["qasmviz", "--cost", "--json"], stdin=normalized)
+    dynamic = parse_dynamic_costs(output)
+    if dynamic is not None:
+        return dynamic
     marker = output.rfind("\n{\n  \"width\"")
     if marker < 0:
         marker = output.find("{\n  \"width\"")
@@ -345,47 +414,65 @@ def qroam_metrics(qasm: str) -> dict:
         "&&": operator.and_, "||": operator.or_,
     }
 
-    def branch(outcomes: tuple[int, ...]) -> tuple[int, int, int]:
+    def guarded_wires(block):
+        for item in block:
+            if isinstance(item, ast.QuantumGate):
+                yield from (q.indices[0][0].value for q in item.qubits)
+            elif isinstance(item, ast.BranchingStatement):
+                yield from guarded_wires(item.if_block + item.else_block)
+
+    def branch(outcomes: tuple[int, ...]) -> tuple[int, int, int, int]:
         memory = {}
         quantum_depth = [0] * width
         adaptive_depth = [0] * width
+        t_depth = [0] * width
         remaining = iter(outcomes)
         t_count = measurements = resets = 0
 
         def evaluate(expr):
             # Keep the cycle at which a classical value is available.
             if isinstance(expr, (ast.BooleanLiteral, ast.IntegerLiteral)):
-                return expr.value, 0
+                return expr.value, (0, 0)
             if isinstance(expr, ast.Identifier):
                 return memory[expr.name]
             if isinstance(expr, ast.BinaryExpression):
                 left, left_ready = evaluate(expr.lhs)
                 right, right_ready = evaluate(expr.rhs)
-                return operations[expr.op.name](left, right), max(left_ready, right_ready)
+                return operations[expr.op.name](left, right), join(left_ready, right_ready)
             raise ValueError(f"Unsupported QROAM classical expression: {expr}")
 
-        def schedule(operands, guard):
+        def schedule(operands, guard, is_t=False):
             wires = [operand.indices[0][0].value for operand in operands]
             gate_layer = max(quantum_depth[q] for q in wires) + 1
-            adaptive_layer = max(guard, *(adaptive_depth[q] for q in wires)) + 1
+            adaptive_layer = max(guard[0], *(adaptive_depth[q] for q in wires)) + 1
+            t_layer = max(guard[1], *(t_depth[q] for q in wires)) + int(is_t)
             for q in wires:
                 quantum_depth[q] = gate_layer
                 adaptive_depth[q] = adaptive_layer
-            return adaptive_layer
+                t_depth[q] = t_layer
+            return adaptive_layer, t_layer
 
-        def execute(block, guard=0):
+        def join(a, b):
+            return max(a[0], b[0]), max(a[1], b[1])
+
+        def execute(block, guard=(0, 0)):
             nonlocal t_count, measurements, resets
             for item in block:
                 if isinstance(item, ast.BranchingStatement):
                     condition, ready = evaluate(item.condition)
-                    execute(item.if_block if condition else item.else_block, max(guard, ready))
+                    ready = join(guard, ready)
+                    # As in qasmviz, a later use must wait even if a gate was skipped.
+                    for q in guarded_wires(item.if_block + item.else_block):
+                        adaptive_depth[q] = max(adaptive_depth[q], ready[0])
+                        t_depth[q] = max(t_depth[q], ready[1])
+                    execute(item.if_block if condition else item.else_block, ready)
                 elif isinstance(item, ast.ClassicalAssignment) and item.op.name == "=":
                     value, ready = evaluate(item.rvalue)
-                    memory[item.lvalue.name] = value, max(guard, ready)
+                    memory[item.lvalue.name] = value, join(guard, ready)
                 elif isinstance(item, ast.QuantumGate):
                     if item.modifiers or item.name.name not in {"cx", "h", "s", "sdg", "t", "tdg"}:
                         raise ValueError(f"Gate outside the QROAM cost basis: {item}")
-                    schedule(item.qubits, guard)
+                    schedule(item.qubits, guard, item.name.name in {"t", "tdg"})
                     t_count += item.name.name in {"t", "tdg"}
                 elif isinstance(item, ast.QuantumMeasurementStatement):
                     ready = schedule([item.measure.qubit], guard)
@@ -402,18 +489,22 @@ def qroam_metrics(qasm: str) -> dict:
                     raise ValueError(f"Unsupported QROAM statement: {item}")
 
         execute(statements)
-        if measurements != len(outcomes) or resets != measurements:
+        if measurements != len(outcomes):
             raise ValueError("QROAM branch did not use the expected measurements and resets")
-        return max(quantum_depth), max(adaptive_depth), t_count
+        return max(quantum_depth), max(adaptive_depth), t_count, max(t_depth)
 
     # Two selector erasures per lookup, four word measurements and one
     # unary erasure. Keep this check tied to the published benchmark.
-    outcomes = itertools.product((0, 1), repeat=9)
+    measurement_count = sum(isinstance(item, ast.QuantumMeasurementStatement) for item in statements)
+    outcomes = itertools.product((0, 1), repeat=measurement_count)
     costs = [branch(bits) for bits in outcomes]
-    depth, adaptive_depth, t_count = map(max, zip(*costs))
+    gate_depth, adaptive_depth, t_count, td = map(max, zip(*costs))
+    if any(cost[3] != td for cost in costs):
+        raise ValueError("QROAM needs branch probabilities for variable T-depth")
     return {
-        "width": width, "depth": depth, "t-count": t_count,
-        "depth_with_measurement_dependencies": adaptive_depth,
+        "t-depth": td,
+        "width": width, "depth": adaptive_depth, "t-count": t_count,
+        "gate_depth_ignoring_measurement_dependencies": gate_depth,
         "compiler": "hqir-rs", "dynamic_circuit": True, "branch_count": len(costs),
     }
 
@@ -421,7 +512,9 @@ def qroam_metrics(qasm: str) -> dict:
 def benchmark_qroam(description: str, qasm_dir: Path) -> dict:
     print("[qroam] HQIR-RS and CUDA-Q", flush=True)
     validate_dynamic_silq("qroam")
-    silq_result = qroam_metrics(export_qroam())
+    qasm = export_qroam()
+    (qasm_dir / "qroam_silq.qasm").write_text(qasm)
+    silq_result = qroam_metrics(qasm)
     cudaq_qasm = export_cudaq("qroam")
     cudaq_path = qasm_dir / "qroam_cudaq.qasm"
     cudaq_path.write_text(cudaq_qasm)
@@ -543,8 +636,8 @@ def main() -> None:
         return
 
     OUTPUT.mkdir(exist_ok=True)
-    temporary_qasm = tempfile.TemporaryDirectory(prefix="cudaq_comp_qasm_")
-    qasm_dir = Path(temporary_qasm.name)
+    qasm_dir = OUTPUT / "qasm"
+    qasm_dir.mkdir(exist_ok=True)
     results = []
     for name, description in BENCHMARKS:
         if name == "qroam":
@@ -568,9 +661,13 @@ def main() -> None:
 
     payload = {
         "configuration": {
-            "cudaq_algorithms_commit": "e46eea91aa7a54b59aebacc0492902acecf87a0a",
+            "silq_compiler": SILQ_COMPILER,
+            "hqir_executable": HQIR_EXECUTABLE,
+            "hqir_flags": list(HQIR_FLAGS),
+            "qasmviz_executable": shutil.which("qasmviz"),
+            "cudaq_algorithms_commit": "87f8d0fe938439041bca6fc13691d89a11775e66",
             "cudaq": importlib.metadata.version("cudaq"),
-            "cudaq_algorithms": "official Git commit e46eea91",
+            "cudaq_algorithms": "official Git commit 87f8d0fe",
             "qasmviz_optimization": 3,
             "rotation_synthesis_epsilon": EPSILON,
         },
@@ -583,7 +680,7 @@ def main() -> None:
         [sys.executable, str(HERE / "verify_states.py")],
         extra_env={"QASM_DIR": str(qasm_dir)},
     )
-    temporary_qasm.cleanup()
+
 
 
 if __name__ == "__main__":

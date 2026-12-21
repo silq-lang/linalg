@@ -1,0 +1,13 @@
+import qsvt;
+import walk;
+
+def main(){
+    coef := [sqrt(0.5),-sqrt(0.3),sqrt(0.2)];
+    index := [(0,3),(1,0),(1,2)];
+    def block(anc:𝔹^2,qs:𝔹^2) mfree{
+        return pauli_LCU[2,2,3](anc,qs,index,coef);
+    }
+    phi := [0.0,0.0,0.0,0.0];
+    backward := [false,false,false]:!𝔹^3;
+    return qsvt[3](phi,backward)[2,2](block)(0:uint[2] as 𝔹^2,0:uint[2] as 𝔹^2);
+}

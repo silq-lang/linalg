@@ -1,0 +1,8 @@
+def main(){
+    a := 0:uint[5] as 𝔹^5;
+    b := 0:uint[5] as 𝔹^5;
+    for j in [0..5){a[j] := H(a[j]); b[j] := H(b[j]);}
+    flag := 0:𝔹;
+    if (a as uint[5]) < (b as uint[5]){flag := X(flag);}
+    return a~b~(flag,);
+}

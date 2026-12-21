@@ -45,7 +45,7 @@ def simulate(path: Path) -> dict[str, complex]:
 def simulate_dynamic_silq(path: Path) -> dict[str, complex]:
     process = subprocess.run(
         [
-            "silq", "--run", "--repeat=16", "--seed=19",
+            os.environ.get("SILQ_COMPILER", "silq"), "--run", "--repeat=16", "--seed=19",
             "--print-format=json-stream", str(path),
         ],
         text=True,

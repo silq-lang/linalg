@@ -1,0 +1,10 @@
+import qft;
+
+def main(){
+    qs := 0:uint[10] as 𝔹^10;
+    for j in [0..10){
+        qs[j] := rotY((j+1)*π/11,qs[j]);
+        qs[j] := rotZ((j+1)*π/13,qs[j]);
+    }
+    return QFT(qs);
+}

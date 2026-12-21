@@ -1,0 +1,1422 @@
+{
+  "versions": {
+    "Silq": "b2e6cfad18a0153cee4bdcb1ffb63a30aab2a035",
+    "HQIR-RS": "aeb936d25e1eebff79ed0558353d6019f1d60c9f",
+    "qasmviz": "311866bc9b71b5f2ae43bb9b047b637969fe7990",
+    "CUDA-Q Algorithms": "87f8d0fe938439041bca6fc13691d89a11775e66",
+    "Qrisp": "0.9.10",
+    "CUDA-Q": "0.16.0"
+  },
+  "flags": [
+    "--use-mbu",
+    "--yolo",
+    "--lower-mcx"
+  ],
+  "epsilon": 1e-06,
+  "measured_on": "2026-12-21",
+  "task_only": {
+    "qrisp": [
+      "comparator",
+      "constant",
+      "conv",
+      "fourier",
+      "lookup",
+      "register"
+    ],
+    "cudaq": [
+      "addition",
+      "comparator",
+      "constant",
+      "inv",
+      "lookup",
+      "qsp",
+      "register",
+      "subtract"
+    ]
+  },
+  "metrics": [
+    "Width",
+    "Depth",
+    "T-count",
+    "Expected T-depth"
+  ],
+  "benchmarks": {
+    "qft": {
+      "silq": [
+        15,
+        12223,
+        6296,
+        4592
+      ],
+      "qrisp": [
+        14,
+        4198,
+        7950,
+        1625
+      ],
+      "cudaq": [
+        14,
+        25258,
+        11364,
+        9845
+      ]
+    },
+    "iqft": {
+      "silq": [
+        15,
+        12671,
+        6236,
+        4533
+      ],
+      "qrisp": [
+        14,
+        4288,
+        7974,
+        1633
+      ],
+      "cudaq": [
+        14,
+        25302,
+        12091,
+        9855
+      ]
+    },
+    "phase": {
+      "silq": [
+        11,
+        176,
+        99,
+        53
+      ],
+      "qrisp": [
+        19,
+        59,
+        37,
+        6
+      ],
+      "cudaq": [
+        19,
+        166,
+        109,
+        65
+      ]
+    },
+    "addition": {
+      "silq": [
+        32,
+        131,
+        36,
+        36
+      ],
+      "qrisp": [
+        34,
+        197,
+        44,
+        12
+      ],
+      "cudaq": [
+        25,
+        277,
+        132,
+        100
+      ]
+    },
+    "subtract": {
+      "silq": [
+        33,
+        152,
+        40,
+        40
+      ],
+      "qrisp": [
+        34,
+        205,
+        44,
+        12
+      ],
+      "cudaq": [
+        25,
+        277,
+        132,
+        90
+      ]
+    },
+    "constant": {
+      "silq": [
+        17,
+        895,
+        900,
+        200
+      ],
+      "qrisp": [
+        23,
+        404,
+        800,
+        73
+      ],
+      "cudaq": [
+        25,
+        420,
+        892,
+        148
+      ]
+    },
+    "comparator": {
+      "silq": [
+        22,
+        155,
+        70,
+        33
+      ],
+      "qrisp": [
+        25,
+        200,
+        44,
+        12
+      ],
+      "cudaq": [
+        26,
+        270,
+        139,
+        92
+      ]
+    },
+    "register": {
+      "silq": [
+        21,
+        225,
+        109,
+        47
+      ],
+      "qrisp": [
+        24,
+        123,
+        28,
+        8
+      ],
+      "cudaq": [
+        16,
+        163,
+        79,
+        52
+      ]
+    },
+    "lookup": {
+      "silq": [
+        12,
+        141,
+        35,
+        22
+      ],
+      "qrisp": [
+        15,
+        114,
+        74,
+        28
+      ],
+      "cudaq": [
+        17,
+        140,
+        76,
+        34
+      ]
+    },
+    "givens": {
+      "silq": [
+        12,
+        1793,
+        1364,
+        682
+      ],
+      "qrisp": [
+        12,
+        1794,
+        1364,
+        682
+      ],
+      "cudaq": [
+        12,
+        3448,
+        1364,
+        1364
+      ]
+    },
+    "slater": {
+      "silq": [
+        10,
+        1497,
+        3106,
+        568
+      ],
+      "qrisp": [
+        10,
+        1497,
+        3106,
+        568
+      ],
+      "cudaq": [
+        10,
+        2972,
+        3106,
+        1136
+      ]
+    },
+    "pauli": {
+      "silq": [
+        12,
+        511,
+        870,
+        185
+      ],
+      "qrisp": [
+        12,
+        510,
+        870,
+        185
+      ],
+      "cudaq": [
+        12,
+        513,
+        870,
+        185
+      ]
+    },
+    "ising": {
+      "silq": [
+        12,
+        7196,
+        20699,
+        2682
+      ],
+      "qrisp": [
+        12,
+        7196,
+        20699,
+        2682
+      ],
+      "cudaq": [
+        12,
+        7196,
+        20699,
+        2682
+      ]
+    },
+    "chain": {
+      "silq": [
+        12,
+        1161,
+        3252,
+        450
+      ],
+      "qrisp": [
+        12,
+        1489,
+        4020,
+        578
+      ],
+      "cudaq": [
+        12,
+        1489,
+        3956,
+        578
+      ]
+    },
+    "prepare": {
+      "silq": [
+        9,
+        41753,
+        21216,
+        15732
+      ],
+      "qrisp": [
+        9,
+        41632,
+        18528,
+        15741
+      ],
+      "cudaq": [
+        12,
+        39973,
+        21850,
+        15460
+      ]
+    },
+    "select": {
+      "silq": [
+        10,
+        571,
+        548,
+        167
+      ],
+      "qrisp": [
+        12,
+        263,
+        426,
+        87
+      ],
+      "cudaq": [
+        10,
+        688,
+        723,
+        263
+      ]
+    },
+    "tridiag": {
+      "silq": [
+        10,
+        3114,
+        1742,
+        1018.0
+      ],
+      "qrisp": [
+        12,
+        2720,
+        1581,
+        998
+      ],
+      "cudaq": [
+        10,
+        5651,
+        3527,
+        2154
+      ]
+    },
+    "tfim": {
+      "silq": [
+        13,
+        3033,
+        1719,
+        978.0
+      ],
+      "qrisp": [
+        15,
+        2462,
+        1563,
+        925
+      ],
+      "cudaq": [
+        13,
+        3607,
+        2324,
+        1389
+      ]
+    },
+    "heisenberg": {
+      "silq": [
+        12,
+        3294,
+        1812,
+        1055.5
+      ],
+      "qrisp": [
+        14,
+        2398,
+        1440,
+        893
+      ],
+      "cudaq": [
+        12,
+        4158,
+        2635,
+        1596
+      ]
+    },
+    "cheby": {
+      "silq": [
+        12,
+        7857,
+        3813,
+        2652.0
+      ],
+      "qrisp": [
+        14,
+        6465,
+        3290,
+        2430
+      ],
+      "cudaq": [
+        12,
+        13197,
+        7390,
+        5004
+      ]
+    },
+    "walk": {
+      "silq": [
+        12,
+        4913,
+        2405,
+        1734
+      ],
+      "qrisp": [
+        12,
+        4178,
+        1854,
+        1530
+      ],
+      "cudaq": [
+        10,
+        7405,
+        4046,
+        2745
+      ]
+    },
+    "qsvt": {
+      "silq": [
+        12,
+        7666,
+        3391,
+        2729
+      ],
+      "qrisp": [
+        12,
+        6587,
+        2943,
+        2402
+      ],
+      "cudaq": [
+        11,
+        8798,
+        5073,
+        3279
+      ]
+    },
+    "native": {
+      "silq": [
+        12,
+        7514,
+        3780,
+        2640
+      ],
+      "qrisp": [
+        12,
+        6369,
+        2843,
+        2331
+      ],
+      "cudaq": [
+        10,
+        7929,
+        4397,
+        2946
+      ]
+    },
+    "qsp": {
+      "silq": [
+        10,
+        73998,
+        36498,
+        25205.5
+      ],
+      "qrisp": [
+        11,
+        75473,
+        35766,
+        28207
+      ],
+      "cudaq": [
+        9,
+        147455,
+        79424,
+        54686
+      ]
+    },
+    "inv": {
+      "silq": [
+        11,
+        22672,
+        10078,
+        7687.0
+      ],
+      "qrisp": [
+        13,
+        29209,
+        13703,
+        11416
+      ],
+      "cudaq": [
+        9,
+        14379,
+        5298,
+        5298
+      ]
+    },
+    "qpe": {
+      "silq": [
+        11,
+        5739,
+        2179,
+        2049
+      ],
+      "qrisp": [
+        10,
+        5399,
+        4289,
+        2051
+      ]
+    },
+    "qae": {
+      "silq": [
+        10,
+        5400,
+        2327,
+        1999
+      ],
+      "qrisp": [
+        9,
+        4414,
+        2999,
+        1696
+      ]
+    },
+    "filter": {
+      "silq": [
+        11,
+        20981,
+        9550,
+        6067.0
+      ],
+      "qrisp": [
+        13,
+        11941,
+        5556,
+        4168
+      ]
+    },
+    "hhl": {
+      "silq": [
+        12,
+        13732,
+        6456,
+        5079
+      ],
+      "qrisp": [
+        12,
+        24971,
+        21628,
+        9678
+      ]
+    },
+    "conv": {
+      "silq": [
+        9,
+        754,
+        288,
+        270
+      ],
+      "qrisp": [
+        16,
+        1014,
+        332,
+        269
+      ]
+    },
+    "fourier": {
+      "silq": [
+        10,
+        4478,
+        2049,
+        1640.0
+      ],
+      "qrisp": [
+        9,
+        4673,
+        3663,
+        1801
+      ]
+    }
+  },
+  "verification": {
+    "qft": {
+      "checks": {
+        "silq": 2.464040208616889e-16,
+        "qrisp": 1.5363814266286892e-16,
+        "cudaq": 9.020562075079397e-17
+      },
+      "qrisp_workspace": {
+        "base_width": 14,
+        "offered": 1,
+        "selected": 0,
+        "compile_mcm": false
+      }
+    },
+    "iqft": {
+      "checks": {
+        "silq": 2.0407899217551515e-16,
+        "qrisp": 1.0569008315563939e-16,
+        "cudaq": 1.1796119636642288e-16
+      },
+      "qrisp_workspace": {
+        "base_width": 14,
+        "offered": 1,
+        "selected": 0,
+        "compile_mcm": false
+      }
+    },
+    "phase": {
+      "checks": {
+        "silq": 1.144090374587478e-16,
+        "qrisp": 8.34553360867225e-17,
+        "cudaq": 2.5018537765542006e-17
+      },
+      "qrisp_workspace": {
+        "base_width": 19,
+        "offered": 0,
+        "selected": 0,
+        "compile_mcm": true
+      }
+    },
+    "addition": {
+      "checks": {
+        "synthesized_errors": {
+          "silq": 2.4292455542592143e-17,
+          "qrisp": 2.4595075156416182e-17,
+          "cudaq": 6.000409914027903e-17
+        },
+        "silq": 1.4339265909545517e-17,
+        "qrisp": 1.6339501522793356e-17,
+        "cudaq": 4.174230028804709e-17
+      },
+      "qrisp_workspace": {
+        "base_width": 34,
+        "offered": 0,
+        "selected": 0,
+        "compile_mcm": true
+      }
+    },
+    "subtract": {
+      "checks": {
+        "synthesized_errors": {
+          "silq": 3.174939404370303e-17,
+          "qrisp": 6.503805207628045e-16,
+          "cudaq": 4.8747335913768354e-17
+        },
+        "silq": 2.6730282103318246e-17,
+        "qrisp": 1.742250397884698e-17,
+        "cudaq": 6.256133708504813e-17
+      },
+      "qrisp_workspace": {
+        "base_width": 34,
+        "offered": 0,
+        "selected": 0,
+        "compile_mcm": true
+      }
+    },
+    "constant": {
+      "checks": {
+        "silq": 3.6615892820520404e-16,
+        "qrisp": 2.7757785153796116e-16,
+        "cudaq": 1.942890293094024e-16
+      },
+      "qrisp_workspace": {
+        "base_width": 23,
+        "offered": 0,
+        "selected": 0,
+        "compile_mcm": true
+      }
+    },
+    "comparator": {
+      "checks": {
+        "silq": 2.6817011255684506e-17,
+        "qrisp": 1.9123182827690642e-17,
+        "cudaq": 1.5612511283791264e-17
+      },
+      "qrisp_workspace": {
+        "base_width": 25,
+        "offered": 0,
+        "selected": 0,
+        "compile_mcm": true
+      }
+    },
+    "register": {
+      "checks": {
+        "silq": 1.4136491236531236e-17,
+        "qrisp": 8.67474867352493e-18,
+        "cudaq": 8.673617379884035e-18
+      },
+      "qrisp_workspace": {
+        "base_width": 24,
+        "offered": 0,
+        "selected": 0,
+        "compile_mcm": true
+      }
+    },
+    "lookup": {
+      "checks": {
+        "all_branches": {
+          "hqir": [
+            32768,
+            4.857844383605861e-17
+          ],
+          "clifford_t": [
+            32768,
+            1.7659876100074692e-16
+          ]
+        },
+        "silq": 5.783699127993786e-17,
+        "qrisp": 4.615035297797364e-16,
+        "cudaq": 1.1102230246251565e-16
+      },
+      "qrisp_workspace": {
+        "base_width": 15,
+        "offered": 0,
+        "selected": 0,
+        "compile_mcm": false
+      }
+    },
+    "givens": {
+      "checks": {
+        "silq": 4.0054103468606455e-17,
+        "qrisp": 3.469446951953614e-17,
+        "cudaq": 4.1652450575999787e-17
+      },
+      "qrisp_workspace": {
+        "base_width": 12,
+        "offered": 0,
+        "selected": 0,
+        "compile_mcm": false
+      }
+    },
+    "slater": {
+      "checks": {
+        "silq": 4.579669976578771e-16,
+        "qrisp": 6.661338147750939e-16,
+        "cudaq": 7.776130989815718e-16
+      },
+      "qrisp_workspace": {
+        "base_width": 10,
+        "offered": 0,
+        "selected": 0,
+        "compile_mcm": false
+      }
+    },
+    "pauli": {
+      "checks": {
+        "silq": 8.746043706714172e-10,
+        "qrisp": 8.746043706714172e-10,
+        "cudaq": 8.746043706714172e-10
+      },
+      "qrisp_workspace": {
+        "base_width": 12,
+        "offered": 0,
+        "selected": 0,
+        "compile_mcm": false
+      }
+    },
+    "ising": {
+      "checks": {
+        "silq": 1.2309615699911893e-13,
+        "qrisp": 1.2325883399975233e-13,
+        "cudaq": 4.4551157367538205e-15
+      },
+      "qrisp_workspace": {
+        "base_width": 12,
+        "offered": 0,
+        "selected": 0,
+        "compile_mcm": false
+      }
+    },
+    "chain": {
+      "checks": {
+        "silq": 1.8427826312921946e-15,
+        "qrisp": 1.1096816589105784e-14,
+        "cudaq": 1.837746106097754e-15
+      },
+      "qrisp_workspace": {
+        "base_width": 12,
+        "offered": 0,
+        "selected": 0,
+        "compile_mcm": false
+      }
+    },
+    "prepare": {
+      "checks": {
+        "silq": 1.6548318792357916e-15,
+        "qrisp": 3.4710967584720846e-15,
+        "cudaq": 2.1842202153965386e-16
+      },
+      "qrisp_workspace": {
+        "base_width": 9,
+        "offered": 0,
+        "selected": 0,
+        "compile_mcm": false
+      },
+      "matched_tree": true,
+      "qrisp_controls": "split"
+    },
+    "select": {
+      "checks": {
+        "silq": 6.4727141555480805e-16,
+        "qrisp": 4.45204468856634e-16,
+        "cudaq": 1.6653345369377348e-16
+      },
+      "qrisp_workspace": {
+        "base_width": 12,
+        "offered": 0,
+        "selected": 0,
+        "compile_mcm": false
+      }
+    },
+    "tridiag": {
+      "checks": {
+        "full_state_errors": {
+          "qrisp": 2.4927535723715205e-15,
+          "cudaq": 1.979227502558419e-15
+        },
+        "alpha": 1.5,
+        "silq": {
+          "error": 0.0,
+          "fidelity": 1.0000000000000004,
+          "target_error": 9.304011708494394e-16,
+          "target_fidelity": 1.0,
+          "probability": 0.09518867521060025
+        },
+        "qrisp": {
+          "error": 1.4812222630807097e-15,
+          "fidelity": 1.0,
+          "target_error": 1.7894582875324636e-15,
+          "target_fidelity": 0.9999999999999996,
+          "probability": 0.09518867521060172
+        },
+        "cudaq": {
+          "error": 9.60078158997345e-16,
+          "fidelity": 1.0000000000000004,
+          "target_error": 6.115506739285297e-16,
+          "target_fidelity": 0.9999999999999996,
+          "probability": 0.09518867521060062
+        }
+      },
+      "qrisp_workspace": {
+        "base_width": 12,
+        "offered": 0,
+        "selected": 0,
+        "compile_mcm": false
+      },
+      "mbu_mean": {
+        "framework": "silq",
+        "bounds": {
+          "lower": 1013,
+          "upper": 1023
+        },
+        "bits": 36,
+        "exact_fraction": "1018"
+      },
+      "previous_silq": [
+        10,
+        3136,
+        1761,
+        1029.5
+      ],
+      "earlier_silq": [
+        [
+          10,
+          3019,
+          1696,
+          995.0
+        ]
+      ]
+    },
+    "tfim": {
+      "checks": {
+        "full_state_errors": {
+          "qrisp": 1.5021383168150947e-15,
+          "cudaq": 6.061909215660398e-16
+        },
+        "alpha": 5.0,
+        "silq": {
+          "error": 0.0,
+          "fidelity": 0.9999999999999989,
+          "target_error": 6.406663145620409e-16,
+          "target_fidelity": 0.9999999999999993,
+          "probability": 0.10516903583255269
+        },
+        "qrisp": {
+          "error": 2.1171246443165348e-15,
+          "fidelity": 1.0,
+          "target_error": 1.6918029057681449e-15,
+          "target_fidelity": 0.9999999999999987,
+          "probability": 0.10516903583255377
+        },
+        "cudaq": {
+          "error": 1.072098405376252e-15,
+          "fidelity": 1.0000000000000013,
+          "target_error": 6.864631055495093e-16,
+          "target_fidelity": 0.9999999999999998,
+          "probability": 0.10516903583255265
+        }
+      },
+      "qrisp_workspace": {
+        "base_width": 15,
+        "offered": 0,
+        "selected": 0,
+        "compile_mcm": false
+      },
+      "mbu_mean": {
+        "framework": "silq",
+        "bounds": {
+          "lower": 969,
+          "upper": 987
+        },
+        "bits": 29,
+        "exact_fraction": "978"
+      },
+      "previous_silq": [
+        13,
+        3037,
+        1719,
+        978.0
+      ],
+      "earlier_silq": [
+        [
+          13,
+          3033,
+          1719,
+          978.0
+        ]
+      ]
+    },
+    "heisenberg": {
+      "checks": {
+        "full_state_errors": {
+          "qrisp": 4.72417315237496e-14,
+          "cudaq": 8.112350455073246e-16
+        },
+        "alpha": 3.75,
+        "silq": {
+          "error": 0.0,
+          "fidelity": 1.0,
+          "target_error": 7.338935696839921e-16,
+          "target_fidelity": 0.9999999999999993,
+          "probability": 0.11077691505391866
+        },
+        "qrisp": {
+          "error": 5.79998323251651e-14,
+          "fidelity": 1.0000000000000009,
+          "target_error": 5.851774473151419e-14,
+          "target_fidelity": 0.9999999999999984,
+          "probability": 0.11077691505392007
+        },
+        "cudaq": {
+          "error": 7.391026487901362e-16,
+          "fidelity": 1.0000000000000004,
+          "target_error": 3.179188117171227e-16,
+          "target_fidelity": 1.0000000000000004,
+          "probability": 0.11077691505391894
+        }
+      },
+      "qrisp_workspace": {
+        "base_width": 14,
+        "offered": 0,
+        "selected": 0,
+        "compile_mcm": false
+      },
+      "mbu_mean": {
+        "framework": "silq",
+        "bounds": {
+          "lower": 1046,
+          "upper": 1065
+        },
+        "bits": 40,
+        "exact_fraction": "2111/2"
+      }
+    },
+    "cheby": {
+      "checks": {
+        "full_state_errors": {
+          "qrisp": 5.132114244857036e-15,
+          "cudaq": 1.0471064498605925e-15
+        },
+        "alpha": 4.25,
+        "silq": {
+          "error": 0.0,
+          "fidelity": 1.0000000000000004,
+          "target_error": 7.068913466245355e-16,
+          "target_fidelity": 1.0,
+          "probability": 0.655982636449044
+        },
+        "qrisp": {
+          "error": 8.426114608752687e-16,
+          "fidelity": 1.0000000000000004,
+          "target_error": 7.799342305901529e-16,
+          "target_fidelity": 1.0,
+          "probability": 0.6559826364490451
+        },
+        "cudaq": {
+          "error": 7.621420282514214e-16,
+          "fidelity": 1.0,
+          "target_error": 5.239532983496462e-16,
+          "target_fidelity": 1.0000000000000004,
+          "probability": 0.6559826364490449
+        }
+      },
+      "qrisp_workspace": {
+        "base_width": 14,
+        "offered": 0,
+        "selected": 0,
+        "compile_mcm": true
+      },
+      "mbu_mean": {
+        "framework": "silq",
+        "bounds": {
+          "lower": 2632,
+          "upper": 2672
+        },
+        "bits": 67,
+        "exact_fraction": "2652"
+      },
+      "previous_silq": [
+        12,
+        7943,
+        3855,
+        2674.0
+      ],
+      "earlier_silq": [
+        [
+          12,
+          7857,
+          3813,
+          2652.0
+        ]
+      ]
+    },
+    "walk": {
+      "checks": {
+        "full_state_errors": {
+          "qrisp": 4.153717754544733e-15,
+          "cudaq": 9.119961187460901e-16
+        },
+        "alpha": 1.0,
+        "silq": {
+          "error": 0.0,
+          "fidelity": 0.9999999999999998,
+          "target_error": 6.688894661288647e-16,
+          "target_fidelity": 1.0,
+          "probability": 0.44873046875
+        },
+        "qrisp": {
+          "error": 6.642971741396149e-16,
+          "fidelity": 1.0000000000000004,
+          "target_error": 6.875332560071274e-16,
+          "target_fidelity": 0.9999999999999989,
+          "probability": 0.44873046875000316
+        },
+        "cudaq": {
+          "error": 5.855045090355223e-16,
+          "fidelity": 1.0000000000000004,
+          "target_error": 3.897586822545497e-16,
+          "target_fidelity": 1.0000000000000004,
+          "probability": 0.4487304687499992
+        }
+      },
+      "qrisp_workspace": {
+        "base_width": 12,
+        "offered": 0,
+        "selected": 0,
+        "compile_mcm": false
+      }
+    },
+    "qsvt": {
+      "checks": {
+        "full_state_errors": {
+          "qrisp": 1.5998918157833214e-14,
+          "cudaq": 1.3127536380592129e-15
+        },
+        "alpha": 1.0,
+        "silq": {
+          "error": 4.336808689942018e-19,
+          "fidelity": 0.9999999999999991,
+          "target_error": 2.144196810752504e-15,
+          "target_fidelity": 0.9999999999999991,
+          "probability": 0.06644847261336945
+        },
+        "qrisp": {
+          "error": 2.5680747907496534e-14,
+          "fidelity": 0.9999999999999996,
+          "target_error": 2.5961138742017244e-14,
+          "target_fidelity": 1.0000000000000004,
+          "probability": 0.06644847261337013
+        },
+        "cudaq": {
+          "error": 2.237726045655905e-15,
+          "fidelity": 1.0,
+          "target_error": 5.721958498152797e-16,
+          "target_fidelity": 1.0000000000000004,
+          "probability": 0.06644847261336904
+        }
+      },
+      "qrisp_workspace": {
+        "base_width": 12,
+        "offered": 0,
+        "selected": 0,
+        "compile_mcm": true
+      }
+    },
+    "native": {
+      "checks": {
+        "full_state_errors": {
+          "qrisp": 3.6675188795152034e-15,
+          "cudaq": 8.337027224150461e-16
+        },
+        "alpha": 1.0,
+        "silq": {
+          "error": 0.0,
+          "fidelity": 1.0000000000000009,
+          "target_error": 6.21392528917338e-16,
+          "target_fidelity": 0.9999999999999998,
+          "probability": 0.63934326171875
+        },
+        "qrisp": {
+          "error": 7.887366256821464e-16,
+          "fidelity": 0.9999999999999991,
+          "target_error": 7.76177522520366e-16,
+          "target_fidelity": 0.9999999999999996,
+          "probability": 0.6393432617187566
+        },
+        "cudaq": {
+          "error": 7.447602459741819e-16,
+          "fidelity": 1.0,
+          "target_error": 3.886253568294049e-16,
+          "target_fidelity": 0.9999999999999993,
+          "probability": 0.6393432617187499
+        }
+      },
+      "qrisp_workspace": {
+        "base_width": 12,
+        "offered": 0,
+        "selected": 0,
+        "compile_mcm": false
+      }
+    },
+    "qsp": {
+      "checks": {
+        "full_state_errors": {
+          "qrisp": 1.6450884302839726e-14
+        },
+        "alpha": 1.25,
+        "components": [
+          [
+            9,
+            75140,
+            40591,
+            27886
+          ],
+          [
+            9,
+            72315,
+            38833,
+            26800
+          ]
+        ],
+        "silq": {
+          "error": 3.469446951953614e-18,
+          "fidelity": 0.9999999999999998,
+          "target_error": 5.128473102116411e-08,
+          "target_fidelity": 0.9999999999999862,
+          "probability": 0.9999989466660708
+        },
+        "qrisp": {
+          "error": 5.008229369757909e-15,
+          "fidelity": 1.0,
+          "target_error": 5.1284731852726136e-08,
+          "target_fidelity": 0.9999999999999869,
+          "probability": 0.9999989466660759
+        },
+        "cudaq": {
+          "error": 5.1284730561495314e-08,
+          "fidelity": 0.9999999999999862,
+          "target_error": 1.1640514799955658e-15,
+          "target_fidelity": 1.0,
+          "recovered_norm_squared": 0.9999999999999911
+        }
+      },
+      "qrisp_workspace": {
+        "base_width": 11,
+        "offered": 0,
+        "selected": 0,
+        "compile_mcm": true
+      },
+      "mbu_mean": {
+        "framework": "silq",
+        "bounds": {
+          "lower": 25135,
+          "upper": 25276
+        },
+        "bits": 460,
+        "exact_fraction": "50411/2"
+      },
+      "previous_silq": [
+        10,
+        74408,
+        36622,
+        25334.5
+      ],
+      "earlier_silq": [
+        [
+          10,
+          74730,
+          36790,
+          25422.5
+        ]
+      ]
+    },
+    "inv": {
+      "checks": {
+        "full_state_errors": {
+          "qrisp": 7.150944105682589e-11
+        },
+        "alpha": 1.3333333333333333,
+        "silq": {
+          "error": 0.0,
+          "fidelity": 1.0000000000000004,
+          "target_error": 0.0021799502405960187,
+          "target_fidelity": 0.9999947238371527,
+          "probability": 0.1075392256212027,
+          "beta_eff": 3.616161476775251
+        },
+        "qrisp": {
+          "error": 2.431975656266715e-10,
+          "fidelity": 1.0,
+          "target_error": 0.00217995024059949,
+          "target_fidelity": 0.9999947238371523,
+          "probability": 0.10753922562121214,
+          "beta_eff": 3.6161614767750923
+        },
+        "cudaq": {
+          "error": 0.0016566503141571568,
+          "fidelity": 0.9999969569708083,
+          "target_error": 0.0038366005547502136,
+          "target_fidelity": 0.9999836670060336,
+          "recovered_norm_squared": 0.2938001436631649,
+          "beta_eff": 2.1877881507137817
+        }
+      },
+      "qrisp_workspace": {
+        "base_width": 13,
+        "offered": 0,
+        "selected": 0,
+        "compile_mcm": false
+      },
+      "mbu_mean": {
+        "framework": "silq",
+        "bounds": {
+          "lower": 7563,
+          "upper": 7811
+        },
+        "bits": 283,
+        "exact_fraction": "7687"
+      }
+    },
+    "qpe": {
+      "checks": {
+        "silq": 1.0723057720515925e-13,
+        "qrisp": 2.2037407052590064e-15
+      },
+      "qrisp_workspace": {
+        "base_width": 10,
+        "offered": 1,
+        "selected": 0,
+        "compile_mcm": false
+      }
+    },
+    "qae": {
+      "checks": {
+        "silq": 6.8519741543802015e-15,
+        "qrisp": 4.374916203462685e-15
+      },
+      "qrisp_workspace": {
+        "base_width": 9,
+        "offered": 1,
+        "selected": 0,
+        "compile_mcm": false
+      }
+    },
+    "filter": {
+      "checks": {
+        "full_state_errors": {
+          "qrisp": 4.6426821813452384e-14
+        },
+        "alpha": 2.0,
+        "silq": {
+          "error": 0.0,
+          "fidelity": 0.9999999999999996,
+          "target_error": 1.777026303940819e-10,
+          "target_fidelity": 0.9999999999999996,
+          "probability": 0.4902090642449038,
+          "eigenstate_fidelity": 0.9998754778872632
+        },
+        "qrisp": {
+          "error": 2.619191184680365e-15,
+          "fidelity": 0.9999999999999998,
+          "target_error": 1.7770274141447404e-10,
+          "target_fidelity": 1.0,
+          "probability": 0.4902090642449204,
+          "eigenstate_fidelity": 0.9998754778872635
+        }
+      },
+      "qrisp_workspace": {
+        "base_width": 13,
+        "offered": 0,
+        "selected": 0,
+        "compile_mcm": false
+      },
+      "mbu_mean": {
+        "framework": "silq",
+        "bounds": {
+          "lower": 5864,
+          "upper": 6270
+        },
+        "bits": 487,
+        "exact_fraction": "6067"
+      }
+    },
+    "hhl": {
+      "checks": {
+        "silq": 1.0242627768406976e-15,
+        "qrisp": 8.104773501039798e-15
+      },
+      "qrisp_workspace": {
+        "base_width": 12,
+        "offered": 0,
+        "selected": 0,
+        "compile_mcm": false
+      }
+    },
+    "conv": {
+      "checks": {
+        "silq_probability": 0.5068999979464932,
+        "qrisp_probability": 0.5280185885874332,
+        "silq": 5.749813958289261e-10,
+        "qrisp": 1.2571332868414723e-12
+      },
+      "qrisp_workspace": {
+        "base_width": 16,
+        "offered": 0,
+        "selected": 0,
+        "compile_mcm": true
+      }
+    },
+    "fourier": {
+      "checks": {
+        "silq_probability": 1.0000000000000009,
+        "qrisp_probability": 0.3596601342398445,
+        "silq": 2.500181291569553e-16,
+        "qrisp": 1.4555406342968938e-12
+      },
+      "qrisp_workspace": {
+        "base_width": 9,
+        "offered": 1,
+        "selected": 0,
+        "compile_mcm": false
+      },
+      "mbu_mean": {
+        "framework": "silq",
+        "bounds": {
+          "lower": 1638,
+          "upper": 1642
+        },
+        "bits": 38,
+        "exact_fraction": "1640"
+      }
+    }
+  }
+}

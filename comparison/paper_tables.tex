@@ -1,165 +1,112 @@
-\begin{table}[h]
-\centering
-\caption{Resource comparison between Silq and Qrisp. Qrisp is compiled with extra workspace up to the Silq width where this helps. Bold entries indicate that Silq is at least as good on every metric and strictly better on at least one.}
-\label{tab:silq-qrisp}
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=10mm]{geometry}
+\usepackage{array,booktabs}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\tabcolsep}{3.5pt}
+\setlength{\aboverulesep}{1pt}
+\setlength{\belowrulesep}{1pt}
+\newcommand{\best}[1]{\textbf{#1}}
+\newcommand{\taskmark}{\ensuremath{^{\dagger}}}
+\newcommand{\varmark}{\ensuremath{^{*}}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcommand{\metrics}{Width & Depth & T-count & $E[D_T]$}
+\begin{document}
+{\Large\bfseries Quantum circuit benchmarks}\hfill 21 Dec 2026\par
+\vspace{3pt}
 \small
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.1}
-
-\begin{tabularx}{\columnwidth}{
-    >{\raggedright\arraybackslash}X
-    *{6}{>{\centering\arraybackslash}p{0.075\columnwidth}}
-}
-    & \multicolumn{3}{c}{Silq}
-    & \multicolumn{3}{c}{Qrisp} \\
-Algorithm
-    & width & depth & T-count
-    & width & depth & T-count \\
-\cmidrule(lr){2-4}
-\cmidrule(lr){5-7}
-
-\multicolumn{7}{l}{\textit{Circuit-level compiler comparisons}} \\
-
-Quantum Fourier transform
-    & \textbf{7} & \textbf{996} & \textbf{902}
-    & 7 & 1280 & 1352 \\
-
-Quantum phase estimation
-    & \textbf{6} & \textbf{543} & \textbf{284}
-    & 6 & 795 & 434 \\
-
-Quantum amplitude estimation
-    & \textbf{8} & \textbf{2301} & \textbf{1171}
-    & 8 & 2528 & 1367 \\
-
-Quantum addition
-    & \textbf{8} & \textbf{52} & \textbf{8}
-    & 10 & 52 & 24 \\
-
-Comparator
-    & \textbf{8} & \textbf{71} & \textbf{20}
-    & 11 & 84 & 32 \\
-
-Pauli product formula
-    & 5 & 493 & 249
-    & 5 & 493 & 249 \\
-
-Controlled phase
-    & 11 & 157 & 49
-    & 11 & 59 & 33 \\
-
-TFIM product formula
-    & 2 & 825 & 619
-    & 2 & 825 & 619 \\
-
-\multicolumn{7}{l}{\textit{Task-level library comparisons}} \\
-
-Tridiagonal block encoding
-    & 5 & 968 & 526
-    & 6 & 721 & 502 \\
-
-TFIM block encoding
-    & 5 & 951 & 520
-    & 5 & 1052 & 518 \\
-
-Heisenberg block encoding
-    & 5 & 554 & 310
-    & 6 & 465 & 300 \\
-
-TFIM Chebyshev polynomial
-    & 9 & 2045 & 958
-    & 9 & 1930 & 1071 \\
-
-TFIM QSP simulation
-    & 11 & 65425 & 27698
-    & 11 & 46001 & 21217 \\
-
-Pseudoinverse
-    & \textbf{5} & \textbf{27673} & \textbf{12753}
-    & 6 & 32902 & 14143 \\
-
-Eigenstate filter
-    & 10 & 33957 & 14093
-    & 10 & 11746 & 5556 \\
-
-HHL
-    & \textbf{7} & \textbf{2694} & \textbf{1202}
-    & 7 & 5750 & 2720 \\
-
-Cubic convolution
-    & 4 & 724 & 272
-    & 4 & 712 & 272 \\
-
-Fourier loader
-    & 10 & 5249 & 2324
-    & 10 & 3701 & 2653 \\
-
-\end{tabularx}
-\end{table}
-
-\begin{table}[h]
-\centering
-\caption{Resource comparison between Silq and CUDA-Q Algorithms. Bold entries indicate that Silq is at least as good on every metric and strictly better on at least one.}
-\label{tab:silq-cudaq}
-\small
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.1}
-
-\begin{tabularx}{\columnwidth}{
-    >{\raggedright\arraybackslash}X
-    *{6}{>{\centering\arraybackslash}p{0.075\columnwidth}}
-}
-    & \multicolumn{3}{c}{Silq}
-    & \multicolumn{3}{c}{CUDA-Q} \\
-Algorithm
-    & width & depth & T-count
-    & width & depth & T-count \\
-\cmidrule(lr){2-4}
-\cmidrule(lr){5-7}
-
-Quantum Fourier transform
-    & 7 & 996 & 902
-    & 5 & 2227 & 1379 \\
-
-Givens rotation
-    & \textbf{2} & \textbf{163} & \textbf{124}
-    & 2 & 175 & 124 \\
-
-Slater determinant
-    & \textbf{4} & \textbf{174} & \textbf{126}
-    & 4 & 335 & 126 \\
-
-Quantum addition
-    & \textbf{8} & \textbf{52} & \textbf{8}
-    & 9 & 74 & 36 \\
-
-Comparator
-    & \textbf{8} & \textbf{71} & \textbf{20}
-    & 12 & 109 & 55 \\
-
-Second-order product formula
-    & \textbf{2} & \textbf{496} & \textbf{373}
-    & 2 & 516 & 380 \\
-
-QROAM (non-affine table)
-    & 8 & 137 & 28
-    & 11 & 97 & 52 \\
-
-Pauli-LCU PREPARE
-    & 2 & 367 & 194
-    & 2 & 367 & 194 \\
-
-Pauli-LCU SELECT
-    & 5 & 163 & 30
-    & 5 & 106 & 50 \\
-
-Qubitization walk
-    & 9 & 2261 & 922
-    & 5 & 2912 & 1726 \\
-
-QSVT
-    & 6 & 3822 & 1524
-    & 5 & 5222 & 3233 \\
-
-\end{tabularx}
-\end{table}
+Costs are per attempt. $E[D_T]$ is expected T-depth. Adaptive depth and T-count are upper bounds assuming zero classical latency.\par
+\textbf{Bold} marks a lower cost. \underline{Underlining} marks the side that ties or wins on all four metrics and wins on at least one.\par
+\varmark\ Silq costs varied. Run 3 shown. Both marks must hold across runs.\quad \taskmark\ Different circuit, success rate or recovery.\par
+\vspace{3pt}
+{\sffamily\footnotesize Silq \texttt{b2e6cfa} \quad HQIR-RS \texttt{aeb936d} \quad qasmviz \texttt{311866b} \quad Qrisp 0.9.10 \quad CUDA-Q 0.16.0 \quad Algorithms \texttt{87f8d0f}\par
+\texttt{--use-mbu --yolo --lower-mcx}\quad $\varepsilon=10^{-6}$\qquad
+Qrisp may use extra workspace up to Silq's width. Fourier loader uses \texttt{-O2}.\par}
+\vspace{5pt}
+\fontsize{9}{10.7}\selectfont
+\refstepcounter{table}\label{tab:silq-qrisp}%
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}L{97pt}L{83pt}R{28pt}R{35pt}R{39pt}R{41pt}@{\hspace{17pt}}R{28pt}R{35pt}R{39pt}R{41pt}@{}}
+\toprule
+& & \multicolumn{4}{c}{\textbf{Silq}} & \multicolumn{4}{c}{\textbf{Qrisp}} \\
+\cmidrule(lr){3-6}\cmidrule(l){7-10}
+Algorithm & Problem size & \metrics & \metrics \\
+\midrule
+QFT & 14 qubits & 15 & 12\,223 & \best{6\,296} & 4\,592 & \best{14} & \best{4\,198} & 7\,950 & \best{1\,625} \\
+Inverse QFT & 14 qubits & 15 & 12\,671 & \best{6\,236} & 4\,533 & \best{14} & \best{4\,288} & 7\,974 & \best{1\,633} \\
+Controlled phase & 9 controls & \best{11} & 176 & 99 & 53 & 19 & \best{59} & \best{37} & \best{6} \\
+\addlinespace[2.5pt]
+Register addition & 12 bits & \best{32} & \best{131} & \best{36} & 36 & 34 & 197 & 44 & \best{12} \\
+Register subtraction & 12 bits & \best{33} & \best{152} & \best{40} & 40 & 34 & 205 & 44 & \best{12} \\
+Constant addition\taskmark & 12 bits, +1371 & \best{17} & 895 & 900 & 200 & 23 & \best{404} & \best{800} & \best{73} \\
+Compare with 6\taskmark & 12 bits & \best{22} & \best{155} & 70 & 33 & 25 & 200 & \best{44} & \best{12} \\
+Compare registers\taskmark & 7 bits each & \best{21} & 225 & 109 & 47 & 24 & \best{123} & \best{28} & \best{8} \\
+QROAM\taskmark & $8\times4$ bits, block 2 & \best{12} & 141 & \best{35} & \best{22} & 15 & \best{114} & 74 & 28 \\
+\addlinespace[2.5pt]
+Givens sweep & 12 orbitals & \underline{12} & \underline{\best{1\,793}} & \underline{1\,364} & \underline{682} & 12 & 1\,794 & 1\,364 & 682 \\
+Slater determinant & 5 of 10 orbitals & 10 & 1\,497 & 3\,106 & 568 & 10 & 1\,497 & 3\,106 & 568 \\
+Pauli evolution & 12 qubits & 12 & 511 & 870 & 185 & \underline{12} & \underline{\best{510}} & \underline{870} & \underline{185} \\
+First-order TFIM & 12 spins, 14 steps & 12 & 7\,196 & 20\,699 & 2\,682 & 12 & 7\,196 & 20\,699 & 2\,682 \\
+Second-order formula & 12 spins, 2 steps & \underline{12} & \underline{\best{1\,161}} & \underline{\best{3\,252}} & \underline{\best{450}} & 12 & 1\,489 & 4\,020 & 578 \\
+\addlinespace[2.5pt]
+LCU PREPARE & 128 terms & 9 & 41\,753 & 21\,216 & \best{15\,732} & 9 & \best{41\,632} & \best{18\,528} & 15\,741 \\
+LCU SELECT & 6 qubits, 8 terms & \best{10} & 571 & 548 & 167 & 12 & \best{263} & \best{426} & \best{87} \\
+Tridiagonal encoding\varmark & $16\times16$ matrix & \best{10} & 3\,114 & 1\,742 & 1\,018 & 12 & \best{2\,720} & \best{1\,581} & 998 \\
+TFIM encoding\varmark & 7 spins & \best{13} & 3\,033 & 1\,719 & 978 & 15 & \best{2\,462} & \best{1\,563} & \best{925} \\
+Heisenberg encoding & 6 spins & \best{12} & 3\,294 & 1\,812 & 1\,055.5 & 14 & \best{2\,398} & \best{1\,440} & \best{893} \\
+TFIM Chebyshev\varmark & 6 spins, degree 2 & \best{12} & 7\,857 & 3\,813 & 2\,652 & 14 & \best{6\,465} & \best{3\,290} & \best{2\,430} \\
+\addlinespace[2.5pt]
+Qubitization walk & 6 qubits, 2 steps & 12 & 4\,913 & 2\,405 & 1\,734 & \underline{12} & \underline{\best{4\,178}} & \underline{\best{1\,854}} & \underline{\best{1\,530}} \\
+QSVT, shared phases & 6 qubits, degree 3 & 12 & 7\,666 & 3\,391 & 2\,729 & \underline{12} & \underline{\best{6\,587}} & \underline{\best{2\,943}} & \underline{\best{2\,402}} \\
+QSVT, Chebyshev & 6 qubits, exact $T_3$ & 12 & 7\,514 & 3\,780 & 2\,640 & \underline{12} & \underline{\best{6\,369}} & \underline{\best{2\,843}} & \underline{\best{2\,331}} \\
+TFIM simulation\varmark & 4 spins, degree 28 & \best{10} & \best{73\,998} & 36\,498 & \best{25\,205.5} & 11 & 75\,473 & \best{35\,766} & 28\,207 \\
+Pseudoinverse & 8 qubits, 2 levels & \underline{\best{11}} & \underline{\best{22\,672}} & \underline{\best{10\,078}} & \underline{\best{7\,687}} & 13 & 29\,209 & 13\,703 & 11\,416 \\
+\midrule\multicolumn{10}{@{}l}{\itshape Additional benchmarks with Qrisp only} \\[1pt]
+Phase estimation & 9 phase bits & 11 & 5\,739 & \best{2\,179} & \best{2\,049} & \best{10} & \best{5\,399} & 4\,289 & 2\,051 \\
+Amplitude estimation & 8 phase bits & 10 & 5\,400 & \best{2\,327} & 1\,999 & \best{9} & \best{4\,414} & 2\,999 & \best{1\,696} \\
+Eigenstate filter & 8 qubits, degree 28 & \best{11} & 20\,981 & 9\,550 & 6\,067 & 13 & \best{11\,941} & \best{5\,556} & \best{4\,168} \\
+HHL & $16\times16$, 5 phase bits & \underline{12} & \underline{\best{13\,732}} & \underline{\best{6\,456}} & \underline{\best{5\,079}} & 12 & 24\,971 & 21\,628 & 9\,678 \\
+Cubic convolution\taskmark & 8 qubits & \best{9} & \best{754} & \best{288} & 270 & 16 & 1\,014 & 332 & \best{269} \\
+Fourier loader\taskmark & 256 samples & 10 & \best{4\,478} & \best{2\,049} & \best{1\,640} & \best{9} & 4\,673 & 3\,663 & 1\,801 \\
+\bottomrule[0.7pt]\end{tabular*}\par
+\vspace{10pt}
+\refstepcounter{table}\label{tab:silq-cudaq}%
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}L{97pt}L{83pt}R{28pt}R{35pt}R{39pt}R{41pt}@{\hspace{17pt}}R{28pt}R{35pt}R{39pt}R{41pt}@{}}
+\toprule
+& & \multicolumn{4}{c}{\textbf{Silq}} & \multicolumn{4}{c}{\textbf{CUDA-Q}} \\
+\cmidrule(lr){3-6}\cmidrule(l){7-10}
+Algorithm & Problem size & \metrics & \metrics \\
+\midrule
+QFT & 14 qubits & 15 & \best{12\,223} & \best{6\,296} & \best{4\,592} & \best{14} & 25\,258 & 11\,364 & 9\,845 \\
+Inverse QFT & 14 qubits & 15 & \best{12\,671} & \best{6\,236} & \best{4\,533} & \best{14} & 25\,302 & 12\,091 & 9\,855 \\
+Controlled phase & 9 controls & \best{11} & 176 & \best{99} & \best{53} & 19 & \best{166} & 109 & 65 \\
+\addlinespace[2.5pt]
+Register addition\taskmark & 12 bits & 32 & \best{131} & \best{36} & \best{36} & \best{25} & 277 & 132 & 100 \\
+Register subtraction\taskmark & 12 bits & 33 & \best{152} & \best{40} & \best{40} & \best{25} & 277 & 132 & 90 \\
+Constant addition\taskmark & 12 bits, +1371 & \best{17} & 895 & 900 & 200 & 25 & \best{420} & \best{892} & \best{148} \\
+Compare with 6\taskmark & 12 bits & \underline{\best{22}} & \underline{\best{155}} & \underline{\best{70}} & \underline{\best{33}} & 26 & 270 & 139 & 92 \\
+Compare registers\taskmark & 7 bits each & 21 & 225 & 109 & \best{47} & \best{16} & \best{163} & \best{79} & 52 \\
+QROAM\taskmark & $8\times4$ bits, block 2 & \best{12} & 141 & \best{35} & \best{22} & 17 & \best{140} & 76 & 34 \\
+\addlinespace[2.5pt]
+Givens sweep & 12 orbitals & \underline{12} & \underline{\best{1\,793}} & \underline{1\,364} & \underline{\best{682}} & 12 & 3\,448 & 1\,364 & 1\,364 \\
+Slater determinant & 5 of 10 orbitals & \underline{10} & \underline{\best{1\,497}} & \underline{3\,106} & \underline{\best{568}} & 10 & 2\,972 & 3\,106 & 1\,136 \\
+Pauli evolution & 12 qubits & \underline{12} & \underline{\best{511}} & \underline{870} & \underline{185} & 12 & 513 & 870 & 185 \\
+First-order TFIM & 12 spins, 14 steps & 12 & 7\,196 & 20\,699 & 2\,682 & 12 & 7\,196 & 20\,699 & 2\,682 \\
+Second-order formula & 12 spins, 2 steps & \underline{12} & \underline{\best{1\,161}} & \underline{\best{3\,252}} & \underline{\best{450}} & 12 & 1\,489 & 3\,956 & 578 \\
+\addlinespace[2.5pt]
+LCU PREPARE & 128 terms & \best{9} & 41\,753 & \best{21\,216} & 15\,732 & 12 & \best{39\,973} & 21\,850 & \best{15\,460} \\
+LCU SELECT & 6 qubits, 8 terms & \underline{10} & \underline{\best{571}} & \underline{\best{548}} & \underline{\best{167}} & 10 & 688 & 723 & 263 \\
+Tridiagonal encoding\varmark & $16\times16$ matrix & \underline{10} & \underline{\best{3\,114}} & \underline{\best{1\,742}} & \underline{\best{1\,018}} & 10 & 5\,651 & 3\,527 & 2\,154 \\
+TFIM encoding\varmark & 7 spins & \underline{13} & \underline{\best{3\,033}} & \underline{\best{1\,719}} & \underline{\best{978}} & 13 & 3\,607 & 2\,324 & 1\,389 \\
+Heisenberg encoding & 6 spins & \underline{12} & \underline{\best{3\,294}} & \underline{\best{1\,812}} & \underline{\best{1\,055.5}} & 12 & 4\,158 & 2\,635 & 1\,596 \\
+TFIM Chebyshev\varmark & 6 spins, degree 2 & \underline{12} & \underline{\best{7\,857}} & \underline{\best{3\,813}} & \underline{\best{2\,652}} & 12 & 13\,197 & 7\,390 & 5\,004 \\
+\addlinespace[2.5pt]
+Qubitization walk & 6 qubits, 2 steps & 12 & \best{4\,913} & \best{2\,405} & \best{1\,734} & \best{10} & 7\,405 & 4\,046 & 2\,745 \\
+QSVT, shared phases & 6 qubits, degree 3 & 12 & \best{7\,666} & \best{3\,391} & \best{2\,729} & \best{11} & 8\,798 & 5\,073 & 3\,279 \\
+QSVT, Chebyshev & 6 qubits, exact $T_3$ & 12 & \best{7\,514} & \best{3\,780} & \best{2\,640} & \best{10} & 7\,929 & 4\,397 & 2\,946 \\
+TFIM simulation\taskmark\varmark & 4 spins, degree 28 & 10 & \best{73\,998} & \best{36\,498} & \best{25\,205.5} & \best{9} & 147\,455 & 79\,424 & 54\,686 \\
+Pseudoinverse\taskmark & 8 qubits, 2 levels & 11 & 22\,672 & 10\,078 & 7\,687 & \underline{\best{9}} & \underline{\best{14\,379}} & \underline{\best{5\,298}} & \underline{\best{5\,298}} \\
+\bottomrule[0.7pt]\end{tabular*}\par
+\clearpage
+\ifnum\value{page}>2\relax\PackageError{paper-tables}{Tables exceed one page}{Reduce row spacing}\fi
+\end{document}

@@ -23,6 +23,9 @@ PROJECT_ROOT = HERE.parents[1]
 OUTPUT_DIR = HERE / "outputs"
 QASM_DIR = OUTPUT_DIR / "qasm"
 EPSILON = 1e-6
+SILQ_COMPILER = os.environ.get("SILQ_COMPILER", shutil.which("silq") or "silq")
+HQIR_EXECUTABLE = os.environ.get("HQIR_EXECUTABLE", shutil.which("hqir") or "hqir")
+HQIR_FLAGS = ("--use-mbu", "--yolo", "--lower-mcx")
 
 os.environ.setdefault("MPLCONFIGDIR", str(PROJECT_ROOT / ".mplconfig"))
 os.environ.setdefault("XDG_CACHE_HOME", str(PROJECT_ROOT / ".cache"))
@@ -125,14 +128,15 @@ NOTES = [
     "CUDA-Q Hamiltonian simulation is NVIDIA's two-circuit cosine/sine workflow: width is the "
     "maximum component width, while depth and T count are summed across both circuits before "
     "classical recover_real_time_evolution.",
-    "Multi-controlled gates (ctrl(k) @ g, k >= 2) are lowered with a Toffoli ladder on clean "
-    "ancillas before costing, for all three frameworks; qasmviz's ancilla-free lowering would otherwise "
-    "dominate the T count of whichever toolchain emits them.",
+    "Mixed-polarity controlled rotations are normalized by X conjugation, and "
+    "multi-controlled gates (ctrl(k) @ g, k >= 2) use a clean-ancilla Toffoli ladder "
+    "before costing, for all three frameworks. Exact Clifford-angle phase guards "
+    "retain direct synthesis.",
     "Task-level rows compare library implementations of the same mathematical operation; they do "
     "not isolate compiler lowering because the libraries can choose different decompositions. "
-    "HHL's Silq-Qrisp ratio depends on qasmviz's optimizer; see README.",
+    "HHL's mixed-control rotations use the same common lowering; see README.",
     "CUDA-Q uses the CPU-only qpp-cpu target on macOS. Its column uses CUDA-Q core gates or public "
-    "cudaq-algorithms 0.2.0rc1 primitives from pinned commit 4891dbe. A dash means that the package "
+    "cudaq-algorithms primitives from pinned commit 87f8d0f. A dash means that the package "
     "has no matching exportable circuit primitive; no hand-written substitute is reported.",
     "Full machine-readable results and gate breakdowns are in `outputs/results.json`.",
 ]
@@ -164,7 +168,10 @@ def run(command: list[str], *, stdin: str | None = None, timeout: int = 1800) ->
 def export_qrisp(module_name: str, target_width: int | None = None) -> tuple[str, int, int]:
     """Export Qrisp with as much workspace as the Silq width budget permits."""
     module = importlib.import_module(module_name)
-    result = module.build_program()
+    return compile_qrisp(module.build_program(), target_width)
+
+
+def compile_qrisp(result, target_width):
     session = _find_quantum_session(result)
     base_circuit = session.compile(workspace=0).transpile()
     base_width = base_circuit.num_qubits()
@@ -223,22 +230,13 @@ def export_cudaq_workflow(module_name: str) -> dict[str, str]:
 
 
 def export_silq(source_name: str) -> tuple[str, int]:
-    source = (HERE / source_name).read_text()
-    compiler = shutil.which("silq") or "/Users/crc03/.local/bin/silq"
-    hqir_text = run([compiler, "--compile", "--stdin"], stdin=source)
-
-    # Silq commit 19b66448 emits a new name for the circuit-wrapper call.
-    # HQIR commit ebf0128 still calls the same operation mfree_call. The only
-    # occurrence is the compiler-provided wrap_circuit helper; benchmark code
-    # does not use it directly. Remove this shim when HQIR accepts circuit_call.
-    compatibility_rewrites = hqir_text.count("circuit_call[")
-    hqir_text = hqir_text.replace("circuit_call[", "mfree_call[")
-
-    qasm = run(
-        ["hqir", "--stdin", "hqir", "-O3", "--flatten", "-R3", "--qasm"],
-        stdin=hqir_text,
-    )
-    return qasm, compatibility_rewrites
+    qasm = run([
+        HQIR_EXECUTABLE, "--silq-compiler", SILQ_COMPILER,
+        str(HERE / source_name),
+        "-O2" if source_name == "fourier_slq.slq" else "-O3",
+        "--flatten", "-R2", *HQIR_FLAGS, "--qasm",
+    ])
+    return qasm, 0
 
 
 SYMMETRIC_GATE = re.compile(r"^(\s*)(cp\([^)]*\)|cz|swap)\s+([^,;]+),\s*([^;]+);")
@@ -323,7 +321,46 @@ def merge_adjacent_phases(qasm: str) -> str:
 MULTI_CONTROLLED = re.compile(
     r"^(\s*)ctrl\((\d+)\)\s*@\s*([a-z]+)(\(([^)]*)\))?\s+([^;@]+);"
 )
+SIGNED_CONTROLLED = re.compile(
+    r"^(\s*)((?:(?:negctrl|ctrl)(?:\(\d+\))?\s*@\s*)+)"
+    r"([a-z]+)(\([^)]*\))?\s+([^;]+);\s*(?://.*)?$"
+)
+CONTROL_MODIFIER = re.compile(r"(negctrl|ctrl)(?:\((\d+)\))?\s*@")
 MC_ANCILLA = "_mc_anc"
+
+
+def normalize_signed_controls(qasm: str) -> str:
+    """Give equivalent grouped and chained controls the same lowering path."""
+    lines = []
+    for line in qasm.splitlines():
+        match = SIGNED_CONTROLLED.match(line)
+        if match is None:
+            lines.append(line)
+            continue
+        modifiers = CONTROL_MODIFIER.findall(match.group(2))
+        count = sum(int(size or 1) for _, size in modifiers)
+        gate = match.group(3)
+        if count < 2 or gate not in {"x", "y", "z", "rx", "ry", "rz", "p", "gphase"}:
+            lines.append(line)
+            continue
+        operands = [operand.strip() for operand in match.group(5).split(",")]
+        if len(operands) != count + (gate != "gphase"):
+            raise ValueError(f"Invalid controlled gate: {line}")
+        negatives = []
+        offset = 0
+        for kind, size in modifiers:
+            width = int(size or 1)
+            if kind == "negctrl":
+                negatives.extend(operands[offset:offset + width])
+            offset += width
+        indent = match.group(1)
+        lines.extend(f"{indent}x {operand};" for operand in negatives)
+        lines.append(
+            f"{indent}ctrl({count}) @ {gate}{match.group(4) or ''} "
+            f"{', '.join(operands)};"
+        )
+        lines.extend(f"{indent}x {operand};" for operand in reversed(negatives))
+    return "\n".join(lines) + "\n"
 
 
 def lower_multi_controlled(qasm: str) -> str:
@@ -360,16 +397,37 @@ def lower_multi_controlled(qasm: str) -> str:
         params, param_text = match.group(4) or "", match.group(5)
         operands = [q.strip() for q in match.group(6).split(",")]
         controls, targets = operands[:count], operands[count:]
-        if gate == "gphase":
+        # Controlled P and global phase denote the same diagonal operation
+        # when the P target is included among the global phase controls.
+        if gate in {"p", "gphase"}:
+            controls = sorted(operands)
             angle = float(eval(param_text, {"pi": math.pi, "__builtins__": {}}))
             if abs(math.remainder(angle, 2 * math.pi)) < 1e-12:
                 continue
+            if abs(math.remainder(angle, math.pi)) < 1e-12:
+                if len(controls) == 2:
+                    lines.append(f"{indent}cz {controls[0]}, {controls[1]};")
+                    continue
+                gate = "z"
+            elif abs(math.remainder(angle, math.pi / 2)) < 1e-12:
+                top, ops = and_chain(controls[:-1], indent)
+                body = [f"{indent}cp({param_text}) {top}, {controls[-1]};"]
+            else:
+                top, ops = and_chain(controls, indent)
+                body = [f"{indent}p({param_text}) {top};"]
+        if gate in {"x", "y", "z"}:
+            if gate == "z":
+                # Every wire of a multi-controlled Z is interchangeable.
+                controls, target = sorted(operands)[:-1], max(operands)
+            else:
+                target = targets[0]
             top, ops = and_chain(controls[:-1], indent)
-            body = [f"{indent}cp({param_text}) {top}, {controls[-1]};"]
-        elif gate == "x":
-            top, ops = and_chain(controls[:-1], indent)
-            body = [f"{indent}ccx {top}, {controls[-1]}, {targets[0]};"]
-        else:
+            body = [f"{indent}ccx {top}, {controls[-1]}, {target};"]
+            if gate == "z":
+                body = [f"{indent}h {target};", *body, f"{indent}h {target};"]
+            elif gate == "y":
+                body = [f"{indent}sdg {target};", *body, f"{indent}s {target};"]
+        elif gate not in {"p", "gphase"}:
             top, ops = and_chain(controls, indent)
             body = [f"{indent}ctrl(1) @ {gate}{params} {top}, {', '.join(targets)};"]
         lines.extend(ops + body + ops[::-1])
@@ -381,8 +439,21 @@ def lower_multi_controlled(qasm: str) -> str:
     return "\n".join(lines) + "\n"
 
 
+def parse_dynamic_costs(output: str) -> dict | None:
+    if not output.lstrip().startswith('{'):
+        return None
+    result = json.loads(output)
+    if result.get("analysis") != "dynamic":
+        return None
+    result["depth"] = result.get("depth-bounds", {}).get("depth", {}).get("upper")
+    result["t-count"] = result["t-count"]["upper"]
+    return result
+
+
 def common_metrics(qasm: str) -> dict:
-    qasm = lower_multi_controlled(canonicalize_symmetric_gates(qasm))
+    qasm = lower_multi_controlled(
+        canonicalize_symmetric_gates(normalize_signed_controls(qasm))
+    )
     output = run(
         [
             "qasmviz",
@@ -396,6 +467,9 @@ def common_metrics(qasm: str) -> dict:
         ],
         stdin=qasm,
     )
+    dynamic = parse_dynamic_costs(output)
+    if dynamic is not None:
+        return dynamic
     marker = output.rfind('\n{\n  "width"')
     if marker < 0:
         marker = output.find('{\n  "width"')
@@ -408,6 +482,9 @@ def dynamic_clifford_t_metrics(qasm: str) -> dict:
     """Cost an already-Clifford+T dynamic circuit without removing feed-forward."""
     qasm = merge_adjacent_phases(canonicalize_symmetric_gates(qasm))
     output = run(["qasmviz", "--cost", "--json"], stdin=qasm)
+    dynamic = parse_dynamic_costs(output)
+    if dynamic is not None:
+        return dynamic
     marker = output.rfind('\n{\n  "width"')
     if marker < 0:
         marker = output.find('{\n  "width"')
@@ -605,8 +682,7 @@ def write_tables(results: list[dict]) -> None:
 
 
 def tool_versions() -> dict:
-    compiler = shutil.which("silq") or "/Users/crc03/.local/bin/silq"
-    help_process = subprocess.run([compiler, "--help"], text=True, capture_output=True, check=False)
+    help_process = subprocess.run([SILQ_COMPILER, "--help"], text=True, capture_output=True, check=False)
     silq_help = help_process.stdout + help_process.stderr
     silq_build = [line for line in silq_help.splitlines() if line.startswith(("Build:", "Commit:"))]
     return {
@@ -614,11 +690,13 @@ def tool_versions() -> dict:
         "qrisp": importlib.metadata.version("qrisp"),
         "cudaq": importlib.metadata.version("cudaq"),
         "cudaq_algorithms": importlib.metadata.version("cudaq-algorithms"),
-        "cudaq_algorithms_commit": "4891dbe62c0baeac4569bf608562ffee59635cca",
+        "cudaq_algorithms_commit": "87f8d0fe938439041bca6fc13691d89a11775e66",
         "qsppack": importlib.metadata.version("qsppack"),
         "qiskit": importlib.metadata.version("qiskit"),
         "silq": silq_build,
-        "hqir_executable": shutil.which("hqir"),
+        "silq_compiler": SILQ_COMPILER,
+        "hqir_executable": HQIR_EXECUTABLE,
+        "hqir_flags": list(HQIR_FLAGS),
         "qasmviz_executable": shutil.which("qasmviz"),
         "common_target": "Clifford+T",
         "qasmviz_optimization": 3,

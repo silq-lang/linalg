@@ -1,0 +1,588 @@
+{
+  "tools": {
+    "python": "3.12.13",
+    "qrisp": "0.9.10",
+    "cudaq": "0.16.0",
+    "cudaq_algorithms": "0.0.0",
+    "cudaq_algorithms_commit": "87f8d0fe938439041bca6fc13691d89a11775e66",
+    "qsppack": "0.4.0",
+    "qiskit": "2.5.0",
+    "silq": [
+      "Build: Dec 17 2026 11:08:47",
+      "Commit: 751a99f27c71046361ce42470b258d7077ef4190"
+    ],
+    "hqir_flags": [
+      "--use-mbu",
+      "--yolo",
+      "--lower-mcx"
+    ],
+    "common_target": "Clifford+T",
+    "qasmviz_optimization": 3,
+    "rotation_synthesis_epsilon": 1e-06
+  },
+  "metrics": [
+    "Width",
+    "Depth",
+    "T-count",
+    "Expected T-depth"
+  ],
+  "benchmarks": {
+    "qft": {
+      "silq": [
+        6,
+        1053,
+        870,
+        405
+      ],
+      "qrisp": [
+        6,
+        1280,
+        1352,
+        500
+      ],
+      "cudaq": [
+        5,
+        2227,
+        1379,
+        874
+      ]
+    },
+    "qft10": {
+      "silq": [
+        11,
+        5506,
+        3264,
+        2073
+      ],
+      "qrisp": [
+        11,
+        2899,
+        4472,
+        1127
+      ],
+      "cudaq": [
+        10,
+        11795,
+        5743,
+        4604
+      ]
+    },
+    "qpe": {
+      "silq": [
+        5,
+        213,
+        84,
+        78
+      ],
+      "qrisp": [
+        5,
+        795,
+        434,
+        311
+      ]
+    },
+    "qae": {
+      "silq": [
+        7,
+        2050,
+        857,
+        769
+      ],
+      "qrisp": [
+        7,
+        2528,
+        1367,
+        993
+      ]
+    },
+    "qq_adder": {
+      "silq": [
+        8,
+        34,
+        8,
+        8
+      ],
+      "qrisp": [
+        10,
+        52,
+        24,
+        18
+      ],
+      "cudaq": [
+        9,
+        77,
+        42,
+        28
+      ]
+    },
+    "comparator": {
+      "silq": [
+        8,
+        50,
+        21,
+        12
+      ],
+      "qrisp": [
+        11,
+        84,
+        32,
+        20
+      ],
+      "cudaq": [
+        12,
+        109,
+        55,
+        36
+      ]
+    },
+    "register_lt": {
+      "silq": [
+        15,
+        157,
+        75,
+        33
+      ],
+      "qrisp": [
+        18,
+        101,
+        40,
+        24
+      ],
+      "cudaq": [
+        12,
+        117,
+        55,
+        36
+      ]
+    },
+    "controlled_phase": {
+      "silq": [
+        6,
+        60,
+        29,
+        17
+      ],
+      "qrisp": [
+        9,
+        59,
+        33,
+        19
+      ],
+      "cudaq": [
+        8,
+        483,
+        219,
+        195
+      ]
+    },
+    "pauli_evolution": {
+      "silq": [
+        5,
+        493,
+        249,
+        187
+      ],
+      "qrisp": [
+        5,
+        493,
+        249,
+        187
+      ],
+      "cudaq": [
+        5,
+        493,
+        249,
+        187
+      ]
+    },
+    "hamiltonian_simulation": {
+      "silq": [
+        2,
+        825,
+        619,
+        311
+      ],
+      "qrisp": [
+        2,
+        825,
+        619,
+        311
+      ],
+      "cudaq": [
+        2,
+        825,
+        619,
+        311
+      ]
+    },
+    "trotter": {
+      "silq": [
+        2,
+        496,
+        373,
+        188
+      ],
+      "qrisp": [
+        2,
+        516,
+        380,
+        194
+      ],
+      "cudaq": [
+        2,
+        516,
+        380,
+        194
+      ]
+    },
+    "givens": {
+      "silq": [
+        2,
+        163,
+        124,
+        62
+      ],
+      "qrisp": [
+        2,
+        171,
+        124,
+        62
+      ],
+      "cudaq": [
+        2,
+        175,
+        124,
+        62
+      ]
+    },
+    "slater": {
+      "silq": [
+        4,
+        174,
+        126,
+        62
+      ],
+      "qrisp": [
+        4,
+        376,
+        378,
+        127
+      ],
+      "cudaq": [
+        4,
+        335,
+        126,
+        124
+      ]
+    },
+    "qroam": {
+      "silq": [
+        8,
+        127,
+        28,
+        20
+      ],
+      "qrisp": [
+        8,
+        1557,
+        939,
+        623
+      ],
+      "cudaq": [
+        11,
+        97,
+        52,
+        22
+      ]
+    },
+    "pauli_prepare": {
+      "silq": [
+        2,
+        515,
+        194,
+        194
+      ],
+      "qrisp": [
+        2,
+        358,
+        194,
+        131
+      ],
+      "cudaq": [
+        2,
+        367,
+        194,
+        131
+      ]
+    },
+    "pauli_select": {
+      "silq": [
+        4,
+        35,
+        7,
+        4
+      ],
+      "qrisp": [
+        6,
+        43,
+        14,
+        8
+      ],
+      "cudaq": [
+        5,
+        106,
+        50,
+        32
+      ]
+    },
+    "tridiagonal": {
+      "silq": [
+        5,
+        1332,
+        704,
+        508
+      ],
+      "qrisp": [
+        6,
+        721,
+        502,
+        252
+      ],
+      "cudaq": [
+        5,
+        1375,
+        706,
+        511
+      ]
+    },
+    "tfim": {
+      "silq": [
+        4,
+        1211,
+        636,
+        441
+      ],
+      "qrisp": [
+        5,
+        1052,
+        518,
+        389
+      ],
+      "cudaq": [
+        5,
+        1063,
+        654,
+        395
+      ]
+    },
+    "heisenberg": {
+      "silq": [
+        4,
+        479,
+        312,
+        175
+      ],
+      "qrisp": [
+        6,
+        465,
+        300,
+        166
+      ],
+      "cudaq": [
+        5,
+        968,
+        576,
+        351
+      ]
+    },
+    "chebyshev": {
+      "silq": [
+        4,
+        2766,
+        1589,
+        1016
+      ],
+      "qrisp": [
+        5,
+        2142,
+        1071,
+        785
+      ],
+      "cudaq": [
+        5,
+        2848,
+        1791,
+        1029
+      ]
+    },
+    "walk": {
+      "silq": [
+        4,
+        2265,
+        1331,
+        829
+      ],
+      "qrisp": [
+        6,
+        1527,
+        804,
+        540
+      ],
+      "cudaq": [
+        5,
+        2912,
+        1726,
+        1070
+      ]
+    },
+    "qsvt": {
+      "silq": [
+        4,
+        4523,
+        2009,
+        1661
+      ],
+      "qrisp": [
+        6,
+        4310,
+        2431,
+        1564
+      ],
+      "cudaq": [
+        5,
+        5222,
+        3233,
+        1965
+      ]
+    },
+    "qsvt_t3": {
+      "silq": [
+        4,
+        2957,
+        1724,
+        1092
+      ],
+      "qrisp": [
+        7,
+        2526,
+        1305,
+        891
+      ],
+      "cudaq": [
+        5,
+        4549,
+        2709,
+        1664
+      ]
+    },
+    "hamiltonian_simulation_qsp": {
+      "silq": [
+        7,
+        32873,
+        20401,
+        11872
+      ],
+      "qrisp": [
+        7,
+        45836,
+        21215,
+        17161
+      ],
+      "cudaq": [
+        5,
+        86996,
+        52766,
+        31662
+      ]
+    },
+    "matrix_inversion": {
+      "silq": [
+        4,
+        16471,
+        7187,
+        6186
+      ],
+      "qrisp": [
+        6,
+        32902,
+        14143,
+        12810
+      ],
+      "cudaq": [
+        2,
+        1188,
+        551,
+        433
+      ]
+    },
+    "eigenstate_filter": {
+      "silq": [
+        5,
+        10658,
+        5001,
+        3898
+      ],
+      "qrisp": [
+        6,
+        11746,
+        5556,
+        4168
+      ]
+    },
+    "hhl": {
+      "silq": [
+        7,
+        1676,
+        677,
+        604
+      ],
+      "qrisp": [
+        7,
+        5750,
+        2720,
+        2280
+      ]
+    },
+    "convolution": {
+      "silq": [
+        3,
+        711,
+        272,
+        261
+      ],
+      "qrisp": [
+        4,
+        712,
+        272,
+        263
+      ]
+    },
+    "fourier_loader": {
+      "silq": [
+        8,
+        2591,
+        1170,
+        953.0
+      ],
+      "qrisp": [
+        8,
+        3701,
+        2653,
+        1419
+      ]
+    }
+  },
+  "fourier_t_depth_distribution": {
+    "952": 0.25000000000000056,
+    "953": 0.49999999999999994,
+    "954": 0.24999999999999947
+  },
+  "cudaq_omissions": {
+    "qpe": "CUDA-Q Algorithms PhaseEstimation targets qubitization walks, not this arbitrary-unitary QPE row",
+    "qae": "no CUDA-Q Algorithms amplitude-estimation primitive",
+    "hhl": "no CUDA-Q Algorithms HHL circuit primitive",
+    "convolution": "no CUDA-Q Algorithms convolution-state primitive",
+    "fourier_loader": "CUDA-Q amplitude_encode is an opaque simulator state initializer, not an exportable gate circuit",
+    "eigenstate_filter": "CUDA-Q Algorithms has QSVT but no built-in eigenstate-filter function or official filter-phase workflow"
+  }
+}

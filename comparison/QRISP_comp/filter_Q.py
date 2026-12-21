@@ -12,7 +12,8 @@ ORDER = 14
 GAP = 0.7
 TARGET_EIGENVALUE = 0.65
 INPUT_ALPHA = 1.35
-FILTER_DELTA = GAP / (2 * INPUT_ALPHA)
+SHIFTED_ALPHA = INPUT_ALPHA + TARGET_EIGENVALUE
+FILTER_DELTA = GAP / (2 * SHIFTED_ALPHA)
 
 # Exact phase sequence produced by filter_slq.slq for the degree-28 polynomial
 # below. Sharing the phases removes angle-solver and convention differences.

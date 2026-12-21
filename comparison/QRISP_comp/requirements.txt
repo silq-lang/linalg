@@ -1,5 +1,6 @@
 qrisp==0.9.10
 cudaq==0.16.0
-cudaq-algorithms @ git+https://github.com/NVIDIA/cudaq-algorithms.git@4891dbe62c0baeac4569bf608562ffee59635cca
+cudaq-algorithms @ git+https://github.com/NVIDIA/cudaq-algorithms.git@87f8d0fe938439041bca6fc13691d89a11775e66
 qsppack==0.4.0
-qiskit==2.5.2
+qiskit==2.5.0
+openqasm3[parser]==1.0.1

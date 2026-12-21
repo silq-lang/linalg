@@ -1,0 +1,8 @@
+.wide_cache/
+__pycache__/
+/paper_tables.pdf
+/.publish-benchmarks
+
+.cache/
+.mplconfig/
+/.venv/
